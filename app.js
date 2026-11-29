@@ -1,5 +1,5 @@
 /**
- * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V6)
+ * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V7)
  * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé (V5).
  */
 const API_URL = "https://script.google.com/macros/s/AKfycbyOkbHVL8dKjeQKUttSy2OkCkTk3JqhG_TiiD6cYV9a3fkso3_DDkYyjWUxMgIcS1AdCw/exec";
@@ -67,19 +67,46 @@ document.addEventListener("DOMContentLoaded", () => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     closePreventionBubble();
+    closeEventBubble();
   }
 });
+
+function normalizeEventRecord(ev) {
+  const clean = { ...ev };
+  const d1 = String(clean.Date || "").slice(0, 10);
+  let d2 = String(clean.Date_Fin || "").slice(0, 10);
+  if (!d2 || d2.startsWith("1899") || d2.startsWith("1900") || d2 < d1) {
+    d2 = d1;
+  }
+  clean.Date = d1;
+  clean.Date_Fin = d2;
+
+  let h = String(clean.Heure || "").trim();
+  if (h.startsWith("1899") || h.startsWith("1900")) {
+    h = "";
+  }
+  clean.Heure = h;
+  return clean;
+}
+
+function applyPublicPayload(json) {
+  if (!json) return;
+  const normalizedAgenda = (json.agenda || []).map(normalizeEventRecord);
+  appData = {
+    ...appData,
+    ...json,
+    agenda: normalizedAgenda,
+    conseilMois: (json.conseilMois && json.conseilMois.trim()) ? json.conseilMois : (appData.conseilMois || DEFAULT_CONSEIL_MOIS)
+  };
+  renderAll();
+}
 
 async function fetchPublicData() {
   try {
     const res = await fetch(`${API_URL}?action=getPublicData`);
     const json = await res.json();
     if (json.status === "success") {
-      appData = {
-        ...json,
-        conseilMois: (json.conseilMois && json.conseilMois.trim()) ? json.conseilMois : (appData.conseilMois || DEFAULT_CONSEIL_MOIS)
-      };
-      renderAll();
+      applyPublicPayload(json);
     }
   } catch (e) {
     console.warn("Mode hors-ligne ou démonstration actif.");
@@ -124,13 +151,27 @@ function getEcoleBadge(ecole) {
   return `<span class="badge badge-both">🟢 Maternelle & Élémentaire</span>`;
 }
 
+function formatIsoFr(iso) {
+  if (!iso || iso.length < 10) return iso || "";
+  const parts = iso.slice(0, 10).split("-");
+  if (parts.length !== 3) return iso;
+  return `${parts[2]}/${parts[1]}/${parts[0]}`;
+}
+
 function formatEventDateRange(ev) {
-  const d1 = String(ev.Date || "");
-  const d2 = String(ev.Date_Fin || "");
+  const norm = normalizeEventRecord(ev);
+  const d1 = norm.Date;
+  const d2 = norm.Date_Fin;
   if (d2 && d2 !== d1 && d2 > d1) {
-    return `Du ${d1} au ${d2}`;
+    return `Du ${formatIsoFr(d1)} au ${formatIsoFr(d2)}`;
   }
-  return d1;
+  return formatIsoFr(d1);
+}
+
+function formatEventDateTimeLine(ev) {
+  const norm = normalizeEventRecord(ev);
+  const rangeStr = formatEventDateRange(norm);
+  return norm.Heure ? `${rangeStr} à ${norm.Heure}` : rangeStr;
 }
 
 // --- 1. ACCUEIL ---
@@ -139,14 +180,14 @@ function renderHome() {
   renderConseilMois();
 
   const evContainer = document.getElementById("home-events-list");
-  const events = (appData.agenda || []).slice(0, 2);
+  const events = (appData.agenda || []).slice(0, 3);
   evContainer.innerHTML = events.length ? events.map(ev => `
-    <div class="card">
+    <div class="card event-card-clickable" onclick="openEventBubble('${escapeAttr(ev.ID)}')">
       <div class="card-header">
         <span class="card-title">${escapeHtml(ev.Titre)}</span>
         ${getEcoleBadge(ev.Ecole)}
       </div>
-      <p style="font-size:0.85rem; color:var(--primary-dark); font-weight:600;">📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}</p>
+      <p style="font-size:0.85rem; color:var(--primary-dark); font-weight:600;">📆 ${escapeHtml(formatEventDateTimeLine(ev))} • 📍 ${escapeHtml(ev.Lieu)}</p>
     </div>
   `).join("") : `<p style="color:var(--text-muted);">Aucun événement à venir.</p>`;
 
@@ -359,20 +400,259 @@ function renderAgenda() {
     list = list.filter(ev => ev.Ecole === currentAgendaFilter);
   }
   container.innerHTML = list.length ? list.map(ev => `
-    <div class="card">
+    <div class="card event-card-clickable" onclick="openEventBubble('${escapeAttr(ev.ID)}')">
       <div class="card-header">
         <span class="card-title">${escapeHtml(ev.Titre)}</span>
         ${getEcoleBadge(ev.Ecole)}
       </div>
       <p style="font-size:0.88rem; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">
-        📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}
+        📆 ${escapeHtml(formatEventDateTimeLine(ev))} • 📍 ${escapeHtml(ev.Lieu)}
       </p>
       <p style="font-size:0.9rem; margin-bottom:8px;">${escapeHtml(ev.Description)}</p>
       <p style="font-size:0.82rem; background:#F2F8FA; padding:6px 10px; border-radius:8px;">
         <strong>Modalités :</strong> ${escapeHtml(ev.Modalites || "Ouvert à tous")}
       </p>
+      <div class="prev-card-footer-hint">
+        <span>🔍 Cliquer pour ouvrir le détail${adminSession ? " / Modifier / Supprimer" : ""}</span>
+      </div>
     </div>
   `).join("") : `<div class="card"><p>Aucun événement trouvé pour ce filtre.</p></div>`;
+}
+
+// --- BULLE DÉTAILLÉE ÉVÉNEMENT (LECTURE + ÉDITION / SUPPRESSION RPE) ---
+
+let isEditingEventInBubble = false;
+
+function openEventBubble(eventId, startInEditMode = false) {
+  const pool = (adminDashboardData && adminDashboardData.agenda) ? adminDashboardData.agenda : (appData.agenda || []);
+  const raw = pool.find(item => String(item.ID).trim() === String(eventId).trim());
+  if (!raw) return;
+  const ev = normalizeEventRecord(raw);
+  isEditingEventInBubble = Boolean(startInEditMode && adminSession);
+
+  const body = document.getElementById("event-modal-body");
+
+  if (isEditingEventInBubble && adminSession) {
+    body.innerHTML = `
+      <div style="padding-right:40px; margin-bottom:10px;">
+        <span class="badge badge-both">Espace RPE</span>
+      </div>
+      <h3 id="event-modal-title" style="font-size:1.18rem; color:var(--primary-dark); margin-bottom:12px;">
+        ✏️ Modifier l'événement
+      </h3>
+      <form onsubmit="submitEventBubbleEdit(event, '${escapeAttr(ev.ID)}')">
+        <div class="form-group">
+          <label>Titre de l'événement *</label>
+          <input type="text" name="Titre" class="form-control" value="${escapeHtml(ev.Titre)}" required>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Date de début *</label>
+            <input type="date" id="bubble-ev-date-start" name="Date" class="form-control" value="${escapeHtml(ev.Date)}" required onchange="syncBubbleEventEndDate()">
+          </div>
+          <div class="form-group">
+            <label>Date de fin *</label>
+            <input type="date" id="bubble-ev-date-end" name="Date_Fin" class="form-control" value="${escapeHtml(ev.Date_Fin || ev.Date)}" min="${escapeHtml(ev.Date)}" required>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label>Heure *</label>
+            <input type="text" name="Heure" class="form-control" value="${escapeHtml(ev.Heure || '18:00')}" required>
+          </div>
+          <div class="form-group">
+            <label>École concernée</label>
+            <select name="Ecole" class="form-control">
+              <option value="Maternelle" ${ev.Ecole === "Maternelle" ? "selected" : ""}>Maternelle</option>
+              <option value="Elementaire" ${ev.Ecole === "Elementaire" ? "selected" : ""}>Élémentaire</option>
+              <option value="Les deux" ${ev.Ecole === "Les deux" ? "selected" : ""}>Les deux</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Lieu *</label>
+          <input type="text" name="Lieu" class="form-control" value="${escapeHtml(ev.Lieu)}" required>
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea name="Description" class="form-control" rows="3" required>${escapeHtml(ev.Description)}</textarea>
+        </div>
+        <div class="form-group">
+          <label>Modalités de participation</label>
+          <input type="text" name="Modalites" class="form-control" value="${escapeHtml(ev.Modalites || '')}">
+        </div>
+        <div class="admin-actions">
+          <button type="submit" id="bubble-ev-save-btn" class="btn-primary">💾 Enregistrer les modifications</button>
+          <button type="button" class="chip" onclick="openEventBubble('${escapeAttr(ev.ID)}', false)">Annuler</button>
+        </div>
+      </form>
+    `;
+  } else {
+    body.innerHTML = `
+      <div style="padding-right:42px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+        ${getEcoleBadge(ev.Ecole)}
+      </div>
+      <h3 id="event-modal-title" style="font-size:1.22rem; color:var(--primary-dark); margin-bottom:10px; line-height:1.3;">
+        ${escapeHtml(ev.Titre)}
+      </h3>
+      <p style="font-size:0.92rem; font-weight:700; color:var(--primary-dark); margin-bottom:12px;">
+        📆 ${escapeHtml(formatEventDateTimeLine(ev))}<br>
+        📍 ${escapeHtml(ev.Lieu)}
+      </p>
+      <div style="font-size:0.95rem; white-space:pre-line; line-height:1.6; color:var(--text); margin-bottom:14px;">
+        ${escapeHtml(ev.Description)}
+      </div>
+      <p style="font-size:0.86rem; background:var(--primary-light); padding:10px 13px; border-radius:10px; color:var(--primary-dark);">
+        ℹ️ <strong>Modalités :</strong> ${escapeHtml(ev.Modalites || "Ouvert à tous")}
+      </p>
+      ${ev.Auteur_RPE ? `<p style="font-size:0.76rem; color:var(--text-muted); margin-top:12px;">Publié par ${escapeHtml(ev.Auteur_RPE)}</p>` : ""}
+      ${adminSession ? `
+        <div class="admin-actions" style="margin-top:16px; padding-top:12px; border-top:1px solid var(--border);">
+          <button type="button" class="btn-edit" onclick="openEventBubble('${escapeAttr(ev.ID)}', true)">✏️ Modifier cet événement</button>
+          <button type="button" class="btn-del" id="bubble-ev-del-btn" onclick="deleteEventFromBubble('${escapeAttr(ev.ID)}')">🗑️ Supprimer</button>
+        </div>
+      ` : ""}
+    `;
+  }
+
+  const backdrop = document.getElementById("event-modal-backdrop");
+  backdrop.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function syncBubbleEventEndDate() {
+  const s = document.getElementById("bubble-ev-date-start");
+  const e = document.getElementById("bubble-ev-date-end");
+  if (!s || !e) return;
+  e.min = s.value;
+  if (!e.value || e.value < s.value) {
+    e.value = s.value;
+  }
+}
+
+function closeEventBubble() {
+  const backdrop = document.getElementById("event-modal-backdrop");
+  if (backdrop) {
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+    isEditingEventInBubble = false;
+  }
+}
+
+function handleEventBackdropClick(e) {
+  if (e.target && e.target.id === "event-modal-backdrop") {
+    closeEventBubble();
+  }
+}
+
+async function submitEventBubbleEdit(e, eventId) {
+  e.preventDefault();
+  if (!adminSession) return;
+  const btn = document.getElementById("bubble-ev-save-btn");
+  if (btn && btn.disabled) return;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Enregistrement...";
+  }
+
+  const formData = new FormData(e.target);
+  const item = Object.fromEntries(formData.entries());
+  if (!item.Date_Fin || item.Date_Fin < item.Date) {
+    item.Date_Fin = item.Date;
+  }
+
+  try {
+    if (!API_URL) {
+      syncLocalDemoAfterChange("Agenda", "edit", eventId, item);
+      selectedDateStr = item.Date;
+      openEventBubble(eventId, false);
+      return;
+    }
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "editItem",
+        identifiant: adminSession.identifiant,
+        motDePasse: adminSession.motDePasse,
+        table: "Agenda",
+        id: eventId,
+        item
+      })
+    });
+    const json = await res.json();
+    if (json.status === "success") {
+      adminDashboardData = json.adminData;
+      selectedDateStr = item.Date;
+      if (json.publicData) {
+        applyPublicPayload(json.publicData);
+      } else {
+        await fetchPublicData();
+      }
+      openEventBubble(eventId, false);
+    } else {
+      alert("❌ " + json.message);
+    }
+  } catch (err) {
+    alert("❌ Erreur réseau lors de la mise à jour.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "💾 Enregistrer les modifications";
+    }
+  }
+}
+
+async function deleteEventFromBubble(eventId) {
+  if (!adminSession) return;
+  if (!confirm("Supprimer définitivement cet événement de l'agenda ?")) return;
+  const btn = document.getElementById("bubble-ev-del-btn");
+  if (btn && btn.disabled) return;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Suppression...";
+  }
+
+  try {
+    if (!API_URL) {
+      syncLocalDemoAfterChange("Agenda", "delete", eventId, null);
+      closeEventBubble();
+      return;
+    }
+
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "deleteItem",
+        identifiant: adminSession.identifiant,
+        motDePasse: adminSession.motDePasse,
+        table: "Agenda",
+        id: eventId
+      })
+    });
+    const json = await res.json();
+    if (json.status === "success") {
+      adminDashboardData = json.adminData;
+      closeEventBubble();
+      if (json.publicData) {
+        applyPublicPayload(json.publicData);
+      } else {
+        await fetchPublicData();
+      }
+      if (document.getElementById("sec-admin").classList.contains("active")) {
+        renderAdminTab(currentAdminTab);
+      }
+    } else {
+      alert("❌ " + json.message);
+    }
+  } catch (err) {
+    alert("❌ Erreur réseau lors de la suppression.");
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "🗑️ Supprimer";
+    }
+  }
 }
 
 // --- 3. PRÉVENTION + BULLE DÉTAILLÉE + COPIER-COLLER IMAGES DRIVE ---
@@ -1161,16 +1441,32 @@ async function adminSaveItem(e, table, editId) {
     ? { action: "editItem", identifiant: adminSession.identifiant, motDePasse: adminSession.motDePasse, table, id: editId, item }
     : { action: "addItem", identifiant: adminSession.identifiant, motDePasse: adminSession.motDePasse, table, item };
 
-  const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
-  const json = await res.json();
-  if (json.status === "success") {
-    adminDashboardData = json.adminData;
-    editingContext = null;
-    alert("✅ Enregistré dans la base de données (" + adminSession.nomAffiche + ") !");
-    await fetchPublicData();
-    renderAdminTab(table);
-  } else {
-    alert("❌ " + json.message);
+  const submitBtn = e.target.querySelector('button[type="submit"]');
+  if (submitBtn) {
+    if (submitBtn.disabled) return;
+    submitBtn.disabled = true;
+    submitBtn.textContent = "⏳ Enregistrement...";
+  }
+  try {
+    const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+    const json = await res.json();
+    if (json.status === "success") {
+      adminDashboardData = json.adminData;
+      editingContext = null;
+      if (json.publicData) {
+        applyPublicPayload(json.publicData);
+      } else {
+        await fetchPublicData();
+      }
+      renderAdminTab(table);
+    } else {
+      alert("❌ " + json.message);
+    }
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Enregistrer";
+    }
   }
 }
 
@@ -1319,10 +1615,9 @@ function getHolidayForDate(isoStr) {
 }
 
 function isEventOnDate(ev, isoStr) {
-  const start = String(ev.Date || "");
-  const end = String(ev.Date_Fin || ev.Date || "");
-  if (!start) return false;
-  return isoStr >= start && isoStr <= (end >= start ? end : start);
+  const norm = normalizeEventRecord(ev);
+  if (!norm.Date) return false;
+  return isoStr >= norm.Date && isoStr <= norm.Date_Fin;
 }
 
 function changeCalendarMonth(delta) {
@@ -1408,13 +1703,14 @@ function renderSelectedDayDetail() {
 
   const eventsHtml = dayEvents.length
     ? dayEvents.map(ev => `
-        <div style="background:#F7FBFD; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px;">
+        <div class="event-card-clickable" onclick="openEventBubble('${escapeAttr(ev.ID)}')" style="background:#F7FBFD; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <strong>${escapeHtml(ev.Titre)}</strong>
             ${getEcoleBadge(ev.Ecole)}
           </div>
-          <p style="font-size:0.84rem; color:var(--primary-dark); font-weight:600; margin-top:4px;">📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure || "")} • 📍 ${escapeHtml(ev.Lieu || "")}</p>
+          <p style="font-size:0.84rem; color:var(--primary-dark); font-weight:600; margin-top:4px;">📆 ${escapeHtml(formatEventDateTimeLine(ev))} • 📍 ${escapeHtml(ev.Lieu || "")}</p>
           <p style="font-size:0.88rem; margin-top:4px;">${escapeHtml(ev.Description || "")}</p>
+          <p style="font-size:0.78rem; color:var(--primary-dark); font-weight:700; margin-top:6px;">🔍 Cliquer pour ouvrir${adminSession ? " / modifier / supprimer" : ""}</p>
         </div>
       `).join("")
     : `<p style="font-size:0.86rem; color:var(--text-muted); margin-top:6px;">Aucun événement programmé à cette date.</p>`;
@@ -1452,7 +1748,7 @@ function renderAgendaAddPanel() {
         <span class="collapsible-toggle">${agendaAddCollapsed ? "▼ Ouvrir" : "▲ Réduire"}</span>
       </div>
       ${agendaAddCollapsed ? "" : `
-        <form onsubmit="submitAgendaEventFromCalendar(event)" style="margin-top:14px;">
+        <form id="cal-add-event-form" onsubmit="submitAgendaEventFromCalendar(event)" style="margin-top:14px;">
           <div class="form-group">
             <label>Titre de l'événement *</label>
             <input type="text" name="Titre" class="form-control" required placeholder="Ex : Réunion préparation kermesse">
@@ -1460,11 +1756,11 @@ function renderAgendaAddPanel() {
           <div class="form-row-2">
             <div class="form-group">
               <label>Date de début *</label>
-              <input type="date" id="cal-add-date" name="Date" class="form-control" value="${escapeHtml(selectedDateStr)}" required>
+              <input type="date" id="cal-add-date" name="Date" class="form-control" value="${escapeHtml(selectedDateStr)}" required onchange="syncCalAddEndDate()">
             </div>
             <div class="form-group">
-              <label>Date de fin (optionnel)</label>
-              <input type="date" id="cal-add-date-fin" name="Date_Fin" class="form-control" value="${escapeHtml(selectedDateStr)}">
+              <label>Date de fin *</label>
+              <input type="date" id="cal-add-date-fin" name="Date_Fin" class="form-control" value="${escapeHtml(selectedDateStr)}" min="${escapeHtml(selectedDateStr)}" required>
             </div>
           </div>
           <div class="form-row-2">
@@ -1493,11 +1789,22 @@ function renderAgendaAddPanel() {
             <label>Modalités de participation</label>
             <input type="text" name="Modalites" class="form-control" placeholder="Ex : Entrée libre / Sur inscription">
           </div>
-          <button type="submit" class="btn-primary">Enregistrer l'événement dans l'agenda</button>
+          <button type="submit" id="cal-add-submit-btn" class="btn-primary">Enregistrer l'événement dans l'agenda</button>
+          <p id="cal-add-feedback" style="margin-top:8px; font-size:0.85rem; font-weight:700; color:var(--primary-dark);"></p>
         </form>
       `}
     </div>
   `;
+}
+
+function syncCalAddEndDate() {
+  const startEl = document.getElementById("cal-add-date");
+  const endEl = document.getElementById("cal-add-date-fin");
+  if (!startEl || !endEl) return;
+  endEl.min = startEl.value;
+  if (!endEl.value || endEl.value < startEl.value) {
+    endEl.value = startEl.value;
+  }
 }
 
 function prefillAgendaFormDate(isoStr) {
@@ -1510,16 +1817,33 @@ function prefillAgendaFormDate(isoStr) {
     input.focus();
   }
   if (inputFin) {
+    inputFin.min = isoStr;
     inputFin.value = isoStr;
   }
 }
 
+let isSubmittingAgendaEvent = false;
+
 async function submitAgendaEventFromCalendar(e) {
   e.preventDefault();
-  if (!adminSession) return;
+  if (!adminSession || isSubmittingAgendaEvent) return;
+
+  const btn = document.getElementById("cal-add-submit-btn");
+  const feedback = document.getElementById("cal-add-feedback");
   const formData = new FormData(e.target);
   const item = Object.fromEntries(formData.entries());
-  if (!item.Date_Fin) item.Date_Fin = item.Date;
+  if (!item.Date_Fin || item.Date_Fin < item.Date) {
+    item.Date_Fin = item.Date;
+  }
+
+  isSubmittingAgendaEvent = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "⏳ Enregistrement en cours...";
+  }
+  if (feedback) {
+    feedback.textContent = "Envoi en cours vers l'agenda, merci de patienter...";
+  }
 
   if (!API_URL) {
     syncLocalDemoAfterChange("Agenda", "add", null, item);
@@ -1527,29 +1851,59 @@ async function submitAgendaEventFromCalendar(e) {
     const parts = item.Date.split("-");
     calViewDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
     agendaAddCollapsed = true;
+    isSubmittingAgendaEvent = false;
     renderAll();
-    alert("✅ Événement ajouté à l'agenda (mode démo local).");
     return;
   }
 
-  const res = await fetch(API_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      action: "addItem",
-      identifiant: adminSession.identifiant,
-      motDePasse: adminSession.motDePasse,
-      table: "Agenda",
-      item
-    })
+  // Mise à jour optimiste immédiate dans l'interface (affichage instantané sans attendre)
+  const tempId = "TEMP-" + Date.now();
+  const optimisticEvent = normalizeEventRecord({
+    ID: tempId,
+    ...item,
+    Statut: "Actif",
+    Auteur_RPE: adminSession.nomAffiche
   });
-  const json = await res.json();
-  if (json.status === "success") {
-    adminDashboardData = json.adminData;
-    selectedDateStr = item.Date;
-    agendaAddCollapsed = true;
-    await fetchPublicData();
-    alert("✅ Événement enregistré dans l'agenda par " + adminSession.nomAffiche + " !");
-  } else {
-    alert("❌ " + json.message);
+  appData.agenda = [...(appData.agenda || []), optimisticEvent];
+  selectedDateStr = item.Date;
+  const parts = item.Date.split("-");
+  calViewDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+  agendaAddCollapsed = true;
+  renderAll();
+
+  try {
+    const res = await fetch(API_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        action: "addItem",
+        identifiant: adminSession.identifiant,
+        motDePasse: adminSession.motDePasse,
+        table: "Agenda",
+        item
+      })
+    });
+    const json = await res.json();
+    if (json.status === "success") {
+      adminDashboardData = json.adminData;
+      if (json.publicData) {
+        applyPublicPayload(json.publicData);
+      } else {
+        await fetchPublicData();
+      }
+    } else {
+      appData.agenda = (appData.agenda || []).filter(ev => ev.ID !== tempId);
+      renderAll();
+      alert("❌ " + json.message);
+    }
+  } catch (err) {
+    appData.agenda = (appData.agenda || []).filter(ev => ev.ID !== tempId);
+    renderAll();
+    alert("❌ Erreur de connexion lors de l'ajout de l'événement.");
+  } finally {
+    isSubmittingAgendaEvent = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Enregistrer l'événement dans l'agenda";
+    }
   }
 }

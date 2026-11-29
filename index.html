@@ -288,6 +288,15 @@
     </div>
   </div>
 
+  
+  <!-- Bulle détaillée Événement Agenda (lecture + édition/suppression RPE) -->
+  <div id="event-modal-backdrop" class="prev-modal-backdrop" onclick="handleEventBackdropClick(event)">
+    <div class="prev-modal-bubble" role="dialog" aria-modal="true" aria-labelledby="event-modal-title">
+      <button type="button" class="prev-modal-close" onclick="closeEventBubble()" aria-label="Fermer la fenêtre">×</button>
+      <div id="event-modal-body"></div>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="nav-item active" id="nav-accueil" onclick="navigate('accueil')">
       <span class="nav-icon">🏠</span><span>Accueil</span>
