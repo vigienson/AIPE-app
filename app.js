@@ -1,18 +1,20 @@
 /**
- * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V3)
- * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé.
+ * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V5)
+ * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé (V4).
  */
 const API_URL = "https://script.google.com/macros/s/AKfycbyOkbHVL8dKjeQKUttSy2OkCkTk3JqhG_TiiD6cYV9a3fkso3_DDkYyjWUxMgIcS1AdCw/exec";
 
+const DEFAULT_CONSEIL_MOIS = "La météo des émotions : Le soir au dîner, proposez à votre enfant de décrire sa journée avec un temps météo (soleil, nuage, éclair, arc-en-ciel) pour l'aider à mettre des mots sur ses ressentis sans jugement.";
+
 const DEMO_DATA = {
+  conseilMois: DEFAULT_CONSEIL_MOIS,
   actualites: [
     { ID: 1, Titre: "Bienvenue sur l'application AIPE Ferrières-en-Brie", Contenu: "L'Association Indépendante des Parents d'Élèves (AIPE) représente les familles aux conseils d'école du groupe scolaire de la Taffarette (Maternelle et Élémentaire) et organise des manifestations festives pour le bien-être des enfants et des parents.", Categorie: "Info", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Titre: "Événements & Vie de l'association", Contenu: "Retrouvez l'implication des parents délégués lors des temps forts de la commune (Carnaval, Fête de la jeunesse...) et nos actions au service de la communauté éducative de Ferrières-en-Brie.", Categorie: "Vie associative", Statut: "Actif", Date_Pub: "2026-11-20", Auteur_RPE: "Murielle Schulze Patout" },
-    { ID: 3, Titre: "Menus de la semaine (@aipe.77164)", Contenu: "Les menus de la semaine et actualités de restauration scolaire sont relayés régulièrement sur notre compte Instagram @aipe.77164 ainsi que sur le Portail Famille de la mairie.", Categorie: "Cantine & Menus", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" }
+    { ID: 2, Titre: "Menus de la semaine (@aipe.77164)", Contenu: "Les menus de la semaine et actualités de restauration scolaire sont relayés régulièrement sur notre compte Instagram @aipe.77164 ainsi que sur le Portail Famille de la mairie.", Categorie: "Cantine & Menus", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" }
   ],
   agenda: [
-    { ID: 1, Titre: "Conseil d'école — Groupe scolaire de la Taffarette", Date: "2026-12-10", Heure: "18:00", Lieu: "Groupe scolaire de la Taffarette (Ferrières-en-Brie)", Ecole: "Les deux", Description: "Réunion institutionnelle réunissant l'équipe enseignante, la mairie et les représentants de parents d'élèves AIPE.", Modalites: "Questions des parents à transmettre aux RPE en amont", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Titre: "Temps festif & animations des familles", Date: "2027-03-20", Heure: "14:00", Lieu: "Ferrières-en-Brie (77164)", Ecole: "Les deux", Description: "Manifestation conviviale organisée ou soutenue par l'AIPE (dans l'esprit du Carnaval et des fêtes locales) pour le bien-être des enfants et des parents.", Modalites: "Bénévoles bienvenus • Infos à venir", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
+    { ID: 1, Titre: "Conseil d'école — Groupe scolaire de la Taffarette", Date: "2026-12-10", Date_Fin: "2026-12-10", Heure: "18:00", Lieu: "Groupe scolaire de la Taffarette (Ferrières-en-Brie)", Ecole: "Les deux", Description: "Réunion institutionnelle réunissant l'équipe enseignante, la mairie et les représentants de parents d'élèves AIPE.", Modalites: "Questions des parents à transmettre aux RPE en amont", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
+    { ID: 2, Titre: "Semaine culturelle & animations des familles", Date: "2027-03-18", Date_Fin: "2027-03-20", Heure: "14:00", Lieu: "Ferrières-en-Brie (77164)", Ecole: "Les deux", Description: "Manifestation conviviale organisée ou soutenue par l'AIPE (dans l'esprit du Carnaval et des fêtes locales) pour le bien-être des enfants et des parents.", Modalites: "Bénévoles bienvenus", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
   ],
   prevention: [
     { ID: 1, Theme: "Mon corps m'appartient", Niveau: "Maternelle", Titre_Fiche: "Les parties intimes et le maillot de bain", Contenu_Adulte_Enfant: "Expliquer simplement que les parties du corps couvertes par le maillot de bain sont privées : personne n'a le droit de les toucher ou de les regarder, sauf un parent ou un médecin pour la santé et l'hygiène, en expliquant pourquoi.", Ressource_Livre_Lien: "Livre conseillé : « Mon corps est à moi » - Mai Lan Chapiron", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
@@ -46,6 +48,12 @@ let adminDashboardData = null;
 let currentAdminTab = "questions";
 let editingContext = null;
 
+// États des éditeurs inline (Accueil, Prévention, Accordéon Agenda)
+let isEditingConseil = false;
+let homeNewsEditState = null; // null | { mode: 'add' } | { mode: 'edit', item }
+let showPrevInlineForm = false;
+let agendaAddCollapsed = true;
+
 document.addEventListener("DOMContentLoaded", () => {
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -61,7 +69,10 @@ async function fetchPublicData() {
     const res = await fetch(`${API_URL}?action=getPublicData`);
     const json = await res.json();
     if (json.status === "success") {
-      appData = json;
+      appData = {
+        ...json,
+        conseilMois: (json.conseilMois && json.conseilMois.trim()) ? json.conseilMois : (appData.conseilMois || DEFAULT_CONSEIL_MOIS)
+      };
       renderAll();
     }
   } catch (e) {
@@ -80,6 +91,7 @@ function navigate(sectionId) {
 }
 
 function renderAll() {
+  updateHeaderRpeBadge();
   renderHome();
   renderCalendarGrid();
   renderAgenda();
@@ -88,13 +100,38 @@ function renderAll() {
   renderEcolesAndRPE();
 }
 
+function updateHeaderRpeBadge() {
+  const btn = document.getElementById("header-rpe-btn");
+  if (!btn) return;
+  if (adminSession) {
+    btn.classList.add("logged-in");
+    btn.textContent = "👤 " + adminSession.nomAffiche.split(" ")[0];
+  } else {
+    btn.classList.remove("logged-in");
+    btn.textContent = "🔒 RPE";
+  }
+}
+
 function getEcoleBadge(ecole) {
   if (ecole === "Maternelle") return `<span class="badge badge-mat">🔵 Maternelle</span>`;
   if (ecole === "Elementaire") return `<span class="badge badge-elem">🟠 Élémentaire</span>`;
   return `<span class="badge badge-both">🟢 Maternelle & Élémentaire</span>`;
 }
 
+function formatEventDateRange(ev) {
+  const d1 = String(ev.Date || "");
+  const d2 = String(ev.Date_Fin || "");
+  if (d2 && d2 !== d1 && d2 > d1) {
+    return `Du ${d1} au ${d2}`;
+  }
+  return d1;
+}
+
+// --- 1. ACCUEIL (CONSEIL DU MOIS & ACTUALITÉS ÉDITABLES PAR LES RPE) ---
+
 function renderHome() {
+  renderConseilMois();
+
   const evContainer = document.getElementById("home-events-list");
   const events = (appData.agenda || []).slice(0, 2);
   evContainer.innerHTML = events.length ? events.map(ev => `
@@ -103,12 +140,22 @@ function renderHome() {
         <span class="card-title">${escapeHtml(ev.Titre)}</span>
         ${getEcoleBadge(ev.Ecole)}
       </div>
-      <p style="font-size:0.85rem; color:var(--primary); font-weight:600;">📆 ${escapeHtml(ev.Date)} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}</p>
+      <p style="font-size:0.85rem; color:var(--primary-dark); font-weight:600;">📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}</p>
     </div>
   `).join("") : `<p style="color:var(--text-muted);">Aucun événement à venir.</p>`;
 
+  // Barre admin sur la section Actualités de l'accueil
+  const newsAdminBar = document.getElementById("home-news-admin-bar");
+  if (newsAdminBar) {
+    newsAdminBar.innerHTML = adminSession
+      ? `<button class="btn-add-inline" onclick="openHomeNewsForm('add')">➕ Publier une actualité</button>`
+      : "";
+  }
+
+  renderHomeNewsEditor();
+
   const newsContainer = document.getElementById("home-news-list");
-  const news = (appData.actualites || []).slice(0, 3);
+  const news = (appData.actualites || []).slice(0, 5);
   newsContainer.innerHTML = news.length ? news.map(n => `
     <div class="card">
       <div class="card-header">
@@ -117,9 +164,181 @@ function renderHome() {
       </div>
       <p style="font-size:0.9rem; margin-bottom:6px;">${escapeHtml(n.Contenu)}</p>
       <p style="font-size:0.76rem; color:var(--text-muted);">Publié le ${escapeHtml(n.Date_Pub)} par ${escapeHtml(n.Auteur_RPE || "RPE")}</p>
+      ${adminSession ? `
+        <div class="admin-actions">
+          <button class="btn-edit" onclick="openHomeNewsForm('edit', '${escapeAttr(n.ID)}')">✏️ Modifier</button>
+          <button class="btn-del" onclick="deleteHomeNews('${escapeAttr(n.ID)}')">🗑️ Supprimer</button>
+        </div>
+      ` : ""}
     </div>
   `).join("") : `<p style="color:var(--text-muted);">Aucune actualité publiée.</p>`;
 }
+
+function renderConseilMois() {
+  const container = document.getElementById("conseil-mois-container");
+  if (!container) return;
+  const texte = appData.conseilMois || DEFAULT_CONSEIL_MOIS;
+
+  if (adminSession && isEditingConseil) {
+    container.innerHTML = `
+      <div class="card conseil-box">
+        <div class="card-header">
+          <span class="card-title">✏️ Modifier le Conseil prévention du mois</span>
+        </div>
+        <form onsubmit="saveConseilMois(event)">
+          <div class="form-group">
+            <textarea id="conseil-mois-input" class="form-control" rows="3" required>${escapeHtml(texte)}</textarea>
+          </div>
+          <div class="admin-actions">
+            <button type="submit" class="btn-primary">Enregistrer le conseil</button>
+            <button type="button" class="chip" onclick="toggleEditConseil(false)">Annuler</button>
+          </div>
+        </form>
+      </div>
+    `;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="card conseil-box">
+      <div class="card-header">
+        <span class="card-title">💡 Conseil prévention du mois</span>
+        <span class="badge badge-both">Parent-Enfant</span>
+      </div>
+      <p style="font-size:0.9rem;">${escapeHtml(texte)}</p>
+      ${adminSession ? `
+        <div class="admin-actions">
+          <button class="btn-edit" onclick="toggleEditConseil(true)">✏️ Modifier le conseil du mois</button>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
+function toggleEditConseil(state) {
+  isEditingConseil = state;
+  renderConseilMois();
+}
+
+async function saveConseilMois(e) {
+  e.preventDefault();
+  if (!adminSession) return;
+  const val = document.getElementById("conseil-mois-input").value.trim();
+  if (!val) return;
+
+  appData.conseilMois = val;
+  isEditingConseil = false;
+  renderConseilMois();
+
+  if (API_URL) {
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "updateConseilMois",
+          identifiant: adminSession.identifiant,
+          motDePasse: adminSession.motDePasse,
+          texte: val
+        })
+      });
+      const json = await res.json();
+      if (json.status === "success" && json.adminData) {
+        adminDashboardData = json.adminData;
+      }
+    } catch (err) {
+      console.warn("Erreur sauvegarde conseil du mois", err);
+    }
+  }
+}
+
+function openHomeNewsForm(mode, id) {
+  if (!adminSession) return;
+  if (mode === "add") {
+    homeNewsEditState = { mode: "add", item: { Titre: "", Categorie: "Info", Contenu: "" } };
+  } else {
+    const found = (appData.actualites || []).find(x => String(x.ID) === String(id));
+    if (!found) return;
+    homeNewsEditState = { mode: "edit", item: found };
+  }
+  renderHomeNewsEditor();
+}
+
+function closeHomeNewsForm() {
+  homeNewsEditState = null;
+  renderHomeNewsEditor();
+}
+
+function renderHomeNewsEditor() {
+  const box = document.getElementById("home-news-editor");
+  if (!box) return;
+  if (!adminSession || !homeNewsEditState) {
+    box.innerHTML = "";
+    return;
+  }
+  const isEdit = homeNewsEditState.mode === "edit";
+  const it = homeNewsEditState.item;
+  box.innerHTML = `
+    <div class="edit-modal-box">
+      <h4 style="margin-bottom:10px; color:var(--primary-dark);">${isEdit ? "✏️ Modifier l'actualité" : "➕ Publier une nouvelle actualité"}</h4>
+      <form onsubmit="submitHomeNewsForm(event)">
+        <div class="form-group">
+          <label>Titre *</label>
+          <input type="text" name="Titre" class="form-control" value="${escapeHtml(it.Titre || "")}" required>
+        </div>
+        <div class="form-group">
+          <label>Catégorie</label>
+          <input type="text" name="Categorie" class="form-control" value="${escapeHtml(it.Categorie || "Info")}">
+        </div>
+        <div class="form-group">
+          <label>Contenu *</label>
+          <textarea name="Contenu" class="form-control" rows="3" required>${escapeHtml(it.Contenu || "")}</textarea>
+        </div>
+        <div class="admin-actions">
+          <button type="submit" class="btn-primary">${isEdit ? "Enregistrer les modifications" : "Publier maintenant"}</button>
+          <button type="button" class="chip" onclick="closeHomeNewsForm()">Annuler</button>
+        </div>
+      </form>
+    </div>
+  `;
+}
+
+async function submitHomeNewsForm(e) {
+  e.preventDefault();
+  if (!adminSession || !homeNewsEditState) return;
+  const formData = new FormData(e.target);
+  const item = Object.fromEntries(formData.entries());
+  const isEdit = homeNewsEditState.mode === "edit";
+  const targetId = isEdit ? homeNewsEditState.item.ID : null;
+
+  if (!API_URL) {
+    syncLocalDemoAfterChange("Actualites", isEdit ? "edit" : "add", targetId, item);
+    homeNewsEditState = null;
+    renderAll();
+    return;
+  }
+
+  const payload = isEdit
+    ? { action: "editItem", identifiant: adminSession.identifiant, motDePasse: adminSession.motDePasse, table: "Actualites", id: targetId, item }
+    : { action: "addItem", identifiant: adminSession.identifiant, motDePasse: adminSession.motDePasse, table: "Actualites", item };
+
+  const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
+  const json = await res.json();
+  if (json.status === "success") {
+    adminDashboardData = json.adminData;
+    homeNewsEditState = null;
+    await fetchPublicData();
+  } else {
+    alert("❌ " + json.message);
+  }
+}
+
+async function deleteHomeNews(id) {
+  if (!adminSession) return;
+  if (!confirm("Supprimer définitivement cette actualité ?")) return;
+  await adminDeleteItem("Actualites", id);
+}
+
+// --- 2. AGENDA (PLAGE DE DATES DÉBUT / FIN + BANDEAU RÉTRACTABLE) ---
 
 function filterAgenda(filter, btn) {
   currentAgendaFilter = filter;
@@ -140,16 +359,18 @@ function renderAgenda() {
         <span class="card-title">${escapeHtml(ev.Titre)}</span>
         ${getEcoleBadge(ev.Ecole)}
       </div>
-      <p style="font-size:0.88rem; font-weight:600; color:var(--primary); margin-bottom:6px;">
-        📆 ${escapeHtml(ev.Date)} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}
+      <p style="font-size:0.88rem; font-weight:600; color:var(--primary-dark); margin-bottom:6px;">
+        📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure)} • 📍 ${escapeHtml(ev.Lieu)}
       </p>
       <p style="font-size:0.9rem; margin-bottom:8px;">${escapeHtml(ev.Description)}</p>
-      <p style="font-size:0.82rem; background:#F5F3EE; padding:6px 10px; border-radius:8px;">
+      <p style="font-size:0.82rem; background:#F2F8FA; padding:6px 10px; border-radius:8px;">
         <strong>Modalités :</strong> ${escapeHtml(ev.Modalites || "Ouvert à tous")}
       </p>
     </div>
   `).join("") : `<div class="card"><p>Aucun événement trouvé pour ce filtre.</p></div>`;
 }
+
+// --- 3. PRÉVENTION (AJOUT DIRECT PAR ADMINISTRATEUR) ---
 
 function selectPreventionTheme(theme, el) {
   currentPrevTheme = theme;
@@ -168,7 +389,68 @@ function selectPreventionLevel(level) {
   renderPrevention();
 }
 
+function togglePrevInlineForm() {
+  showPrevInlineForm = !showPrevInlineForm;
+  renderPrevention();
+}
+
 function renderPrevention() {
+  const adminBar = document.getElementById("prevention-admin-bar");
+  if (adminBar) {
+    adminBar.innerHTML = adminSession
+      ? `<button class="btn-add-inline" onclick="togglePrevInlineForm()">${showPrevInlineForm ? "Fermer" : "➕ Ajouter une fiche"}</button>`
+      : "";
+  }
+
+  const editorBox = document.getElementById("prevention-inline-editor");
+  if (editorBox) {
+    if (adminSession && showPrevInlineForm) {
+      editorBox.innerHTML = `
+        <div class="edit-modal-box">
+          <h4 style="margin-bottom:10px; color:var(--primary-dark);">➕ Ajouter une fiche Prévention</h4>
+          <form onsubmit="submitPreventionInline(event)">
+            <div class="form-row-2">
+              <div class="form-group">
+                <label>Thématique *</label>
+                <select name="Theme" class="form-control">
+                  <option value="Mon corps m'appartient" ${currentPrevTheme === "Mon corps m'appartient" ? "selected" : ""}>Mon corps m'appartient</option>
+                  <option value="Mes émotions" ${currentPrevTheme === "Mes émotions" ? "selected" : ""}>Mes émotions</option>
+                  <option value="Le respect des autres" ${currentPrevTheme === "Le respect des autres" ? "selected" : ""}>Le respect des autres</option>
+                  <option value="Je peux demander de l'aide" ${currentPrevTheme === "Je peux demander de l'aide" ? "selected" : ""}>Je peux demander de l'aide</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Niveau *</label>
+                <select name="Niveau" class="form-control">
+                  <option value="Maternelle" ${currentPrevLevel === "Maternelle" ? "selected" : ""}>Maternelle</option>
+                  <option value="Elementaire" ${currentPrevLevel === "Elementaire" ? "selected" : ""}>Élémentaire</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Titre de la fiche *</label>
+              <input type="text" name="Titre_Fiche" class="form-control" required placeholder="Ex : Dire non quand on n'est pas d'accord">
+            </div>
+            <div class="form-group">
+              <label>Contenu adapté (lecture accompagnée parent-enfant) *</label>
+              <textarea name="Contenu_Adulte_Enfant" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="form-group">
+              <label>Livre ou ressource officielle (optionnel)</label>
+              <input type="text" name="Ressource_Livre_Lien" class="form-control" placeholder="Ex : Livre conseillé ou numéro utile">
+            </div>
+            <div class="admin-actions">
+              <button type="submit" class="btn-primary">Publier la fiche prévention</button>
+              <button type="button" class="chip" onclick="togglePrevInlineForm()">Annuler</button>
+            </div>
+          </form>
+        </div>
+      `;
+    } else {
+      editorBox.innerHTML = "";
+    }
+  }
+
   const container = document.getElementById("prevention-content");
   const fiches = (appData.prevention || []).filter(p => p.Theme === currentPrevTheme && p.Niveau === currentPrevLevel);
   container.innerHTML = fiches.length ? fiches.map(f => `
@@ -178,10 +460,49 @@ function renderPrevention() {
         ${getEcoleBadge(f.Niveau)}
       </div>
       <p style="font-size:0.93rem; margin-bottom:10px;">${escapeHtml(f.Contenu_Adulte_Enfant)}</p>
-      ${f.Ressource_Livre_Lien ? `<p style="font-size:0.84rem; background:var(--primary-light); padding:8px 12px; border-radius:8px; color:var(--primary);">📚 <strong>Pour aller plus loin :</strong> ${escapeHtml(f.Ressource_Livre_Lien)}</p>` : ""}
+      ${f.Ressource_Livre_Lien ? `<p style="font-size:0.84rem; background:var(--primary-light); padding:8px 12px; border-radius:8px; color:var(--primary-dark);">📚 <strong>Pour aller plus loin :</strong> ${escapeHtml(f.Ressource_Livre_Lien)}</p>` : ""}
     </div>
   `).join("") : `<div class="card"><p>Aucune fiche disponible pour ce niveau sur cette thématique.</p></div>`;
 }
+
+async function submitPreventionInline(e) {
+  e.preventDefault();
+  if (!adminSession) return;
+  const formData = new FormData(e.target);
+  const item = Object.fromEntries(formData.entries());
+
+  if (!API_URL) {
+    syncLocalDemoAfterChange("Prevention", "add", null, item);
+    currentPrevTheme = item.Theme;
+    currentPrevLevel = item.Niveau;
+    showPrevInlineForm = false;
+    renderAll();
+    return;
+  }
+
+  const res = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      action: "addItem",
+      identifiant: adminSession.identifiant,
+      motDePasse: adminSession.motDePasse,
+      table: "Prevention",
+      item
+    })
+  });
+  const json = await res.json();
+  if (json.status === "success") {
+    adminDashboardData = json.adminData;
+    currentPrevTheme = item.Theme;
+    currentPrevLevel = item.Niveau;
+    showPrevInlineForm = false;
+    await fetchPublicData();
+  } else {
+    alert("❌ " + json.message);
+  }
+}
+
+// --- 4. FAQ & BOÎTE À QUESTIONS ---
 
 function renderFAQ() {
   const container = document.getElementById("faq-list");
@@ -208,7 +529,7 @@ function renderEcolesAndRPE() {
       <p style="font-size:0.88rem; margin-bottom:4px;"><strong>🕒 Horaires :</strong> ${escapeHtml(ec.Horaires)}</p>
       <p style="font-size:0.88rem; margin-bottom:4px;"><strong>📞 Contact :</strong> ${escapeHtml(ec.Telephone)} • ${escapeHtml(ec.Email)}</p>
       <p style="font-size:0.88rem; margin-bottom:6px;"><strong>ℹ️ Infos utiles :</strong> ${escapeHtml(ec.Infos_Utiles)}</p>
-      <p style="font-size:0.82rem; background:#F5F3EE; padding:8px; border-radius:8px;"><strong>Contacts institutionnels :</strong> ${escapeHtml(ec.Contacts_Institutionnels)}</p>
+      <p style="font-size:0.82rem; background:#F2F8FA; padding:8px; border-radius:8px;"><strong>Contacts institutionnels :</strong> ${escapeHtml(ec.Contacts_Institutionnels)}</p>
     </div>
   `).join("");
 
@@ -219,7 +540,7 @@ function renderEcolesAndRPE() {
         <span class="card-title">${escapeHtml(r.Prenom_Nom)}</span>
         ${getEcoleBadge(r.Ecole_Rattachement)}
       </div>
-      <p style="font-size:0.82rem; font-weight:700; color:var(--primary); margin-bottom:6px;">${escapeHtml(r.Role)}</p>
+      <p style="font-size:0.82rem; font-weight:700; color:var(--primary-dark); margin-bottom:6px;">${escapeHtml(r.Role)}</p>
       <p style="font-size:0.9rem; margin-bottom:6px;">${escapeHtml(r.Presentation)}</p>
       <p style="font-size:0.84rem; color:var(--text-muted);"><strong>Missions & Contact :</strong> ${escapeHtml(r.Missions_Projets)} • ${escapeHtml(r.Contact_Email || "")}</p>
     </div>
@@ -242,7 +563,7 @@ async function submitPublicQuestion(e) {
 
   if (!API_URL) {
     setTimeout(() => {
-      feedback.style.color = "var(--primary)";
+      feedback.style.color = "var(--primary-dark)";
       feedback.textContent = "✅ Mode démo : Votre question a bien été enregistrée pour modération par les RPE.";
       document.getElementById("question-form").reset();
       btn.disabled = false;
@@ -255,21 +576,23 @@ async function submitPublicQuestion(e) {
     const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(payload) });
     const json = await res.json();
     if (json.status === "success") {
-      feedback.style.color = "var(--primary)";
+      feedback.style.color = "var(--primary-dark)";
       feedback.textContent = "✅ Merci ! Votre question a été transmise aux RPE pour modération.";
       document.getElementById("question-form").reset();
     } else {
-      feedback.style.color = "#D9534F";
+      feedback.style.color = "#B8253C";
       feedback.textContent = "❌ " + json.message;
     }
   } catch (err) {
-    feedback.style.color = "#D9534F";
+    feedback.style.color = "#B8253C";
     feedback.textContent = "❌ Erreur de connexion. Veuillez réessayer.";
   } finally {
     btn.disabled = false;
     btn.textContent = "Envoyer ma question aux RPE";
   }
 }
+
+// --- 5. ADMINISTRATION RPE (MODIFICATION FIABILISÉE) ---
 
 async function loginAdmin(e) {
   e.preventDefault();
@@ -317,28 +640,32 @@ async function loginAdmin(e) {
 }
 
 function logoutAdmin() {
-  renderCalendarGrid();
   adminSession = null;
   adminDashboardData = null;
   editingContext = null;
+  isEditingConseil = false;
+  homeNewsEditState = null;
+  showPrevInlineForm = false;
   document.getElementById("admin-login-box").style.display = "block";
   document.getElementById("admin-dashboard").style.display = "none";
+  renderAll();
 }
 
 function showAdminDashboard() {
-  renderCalendarGrid();
   document.getElementById("admin-login-box").style.display = "none";
   document.getElementById("admin-dashboard").style.display = "block";
   document.getElementById("adm-welcome").textContent = "👤 Connecté : " + adminSession.nomAffiche;
   
   const statsContainer = document.getElementById("admin-stats");
-  statsContainer.innerHTML = (adminDashboardData.stats || []).map(s => `
+  const numericStats = (adminDashboardData.stats || []).filter(s => s.Cle !== "Conseil_Mois");
+  statsContainer.innerHTML = numericStats.map(s => `
     <div class="stat-card">
       <div class="stat-val">${escapeHtml(s.Valeur)}</div>
       <div class="stat-lbl">${escapeHtml(String(s.Cle).replace(/_/g, " "))}</div>
     </div>
   `).join("");
 
+  renderAll();
   renderAdminTab(currentAdminTab);
 }
 
@@ -361,12 +688,18 @@ function startEditItem(table, id) {
     Ecoles: "ecoles",
     RPE: "rpe"
   };
-  const list = adminDashboardData[keyMap[table]] || [];
-  const found = list.find(x => String(x.ID) === String(id));
-  if (!found) return;
-  editingContext = { table, id, item: found };
+  const list = (adminDashboardData && adminDashboardData[keyMap[table]]) || [];
+  const found = list.find(x => String(x.ID).trim() === String(id).trim());
+  if (!found) {
+    alert("Impossible de charger cet élément pour modification.");
+    return;
+  }
+  editingContext = { table, id: String(found.ID), item: found };
   renderAdminTab(table);
-  window.scrollTo({ top: document.getElementById("admin-tab-content").offsetTop - 80, behavior: "smooth" });
+  const targetBox = document.getElementById("admin-edit-anchor") || document.getElementById("admin-tab-content");
+  if (targetBox) {
+    targetBox.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 }
 
 function cancelEditItem() {
@@ -388,18 +721,18 @@ function renderAdminTab(tab) {
         </div>
         <p style="font-size:0.9rem; margin-bottom:10px;"><strong>Question :</strong> ${escapeHtml(q.Question)}</p>
         ${q.Statut_Moderation === "En attente" ? `
-          <textarea id="rep-${q.ID}" class="form-control" rows="2" placeholder="Rédiger la réponse RPE..."></textarea>
+          <textarea id="rep-${escapeAttr(q.ID)}" class="form-control" rows="2" placeholder="Rédiger la réponse RPE..."></textarea>
           <div style="margin:8px 0; font-size:0.85rem;">
-            <label><input type="checkbox" id="pub-faq-${q.ID}" checked> Publier cette question/réponse dans la FAQ publique</label>
+            <label><input type="checkbox" id="pub-faq-${escapeAttr(q.ID)}" checked> Publier cette question/réponse dans la FAQ publique</label>
           </div>
           <div class="admin-actions">
-            <button class="btn-secondary" onclick="adminAnswerQuestion(${q.ID})">Valider la réponse</button>
-            <button class="btn-del" onclick="adminDeleteItem('Boite_Questions', ${q.ID})">Supprimer le message</button>
+            <button class="btn-secondary" onclick="adminAnswerQuestion('${escapeAttr(q.ID)}')">Valider la réponse</button>
+            <button class="btn-del" onclick="adminDeleteItem('Boite_Questions', '${escapeAttr(q.ID)}')">Supprimer le message</button>
           </div>
         ` : `
-          <p style="font-size:0.85rem; color:var(--primary);"><strong>Réponse (${escapeHtml(q.Repondu_Par)}) :</strong> ${escapeHtml(q.Reponse_RPE)}</p>
+          <p style="font-size:0.85rem; color:var(--primary-dark);"><strong>Réponse (${escapeHtml(q.Repondu_Par)}) :</strong> ${escapeHtml(q.Reponse_RPE)}</p>
           <div class="admin-actions">
-            <button class="btn-del" onclick="adminDeleteItem('Boite_Questions', ${q.ID})">Supprimer le message</button>
+            <button class="btn-del" onclick="adminDeleteItem('Boite_Questions', '${escapeAttr(q.ID)}')">Supprimer le message</button>
           </div>
         `}
       </div>
@@ -426,7 +759,8 @@ function renderAdminTab(tab) {
       subField: "Date",
       fields: [
         { name: "Titre", label: "Titre de l'événement", type: "text", required: true },
-        { name: "Date", label: "Date (AAAA-MM-JJ)", type: "date", required: true },
+        { name: "Date", label: "Date de début (AAAA-MM-JJ)", type: "date", required: true },
+        { name: "Date_Fin", label: "Date de fin (optionnel si 1 seul jour)", type: "date" },
         { name: "Heure", label: "Heure", type: "text", defaultVal: "18:00", required: true },
         { name: "Lieu", label: "Lieu", type: "text", required: true },
         { name: "Ecole", label: "École concernée", type: "select", options: ["Maternelle", "Elementaire", "Les deux"] },
@@ -496,21 +830,24 @@ function renderAdminTab(tab) {
   const currentVals = isEditing ? editingContext.item : {};
 
   const formFieldsHtml = config.fields.map(f => {
-    const val = isEditing ? (currentVals[f.name] ?? "") : (f.defaultVal ?? "");
+    let val = isEditing ? (currentVals[f.name] ?? "") : (f.defaultVal ?? "");
+    if (f.type === "date" && val) {
+      val = String(val).slice(0, 10);
+    }
     if (f.type === "textarea") {
       return `<div class="form-group"><label>${f.label}</label><textarea name="${f.name}" class="form-control" rows="3" ${f.required ? "required" : ""}>${escapeHtml(val)}</textarea></div>`;
     }
     if (f.type === "select") {
-      const opts = (f.options || []).map(o => `<option value="${escapeHtml(o)}" ${String(val) === String(o) ? "selected" : ""}>${escapeHtml(o)}</option>`).join("");
+      const opts = (f.options || []).map(o => `<option value="${escapeHtml(o)}" ${String(val).trim() === String(o).trim() ? "selected" : ""}>${escapeHtml(o)}</option>`).join("");
       return `<div class="form-group"><label>${f.label}</label><select name="${f.name}" class="form-control">${opts}</select></div>`;
     }
     return `<div class="form-group"><label>${f.label}</label><input type="${f.type}" name="${f.name}" class="form-control" value="${escapeHtml(val)}" ${f.required ? "required" : ""}></div>`;
   }).join("");
 
   const formHtml = `
-    <div class="${isEditing ? "edit-modal-box" : "card"}">
-      <h4 style="margin-bottom:10px; color:var(--primary);">${isEditing ? `✏️ Modifier : ${config.label} #${editingContext.id}` : `➕ Ajouter : ${config.label}`}</h4>
-      <form onsubmit="adminSaveItem(event, '${tab}', ${isEditing ? editingContext.id : "null"})">
+    <div id="admin-edit-anchor" class="${isEditing ? "edit-modal-box" : "card"}">
+      <h4 style="margin-bottom:10px; color:var(--primary-dark);">${isEditing ? `✏️ Modifier : ${config.label} #${escapeHtml(editingContext.id)}` : `➕ Ajouter : ${config.label}`}</h4>
+      <form onsubmit="adminSaveItem(event, '${tab}', ${isEditing ? `'${escapeAttr(editingContext.id)}'` : "null"})">
         ${formFieldsHtml}
         <div class="admin-actions">
           <button type="submit" class="btn-primary">${isEditing ? "Enregistrer les modifications" : "Publier l'élément"}</button>
@@ -523,17 +860,18 @@ function renderAdminTab(tab) {
   const items = adminDashboardData[config.listKey] || [];
   const listHtml = items.map(it => {
     const hasStatut = Object.prototype.hasOwnProperty.call(it, "Statut");
+    const subInfo = tab === "Agenda" ? formatEventDateRange(it) : (it[config.subField] || "");
     return `
       <div class="card">
         <div class="card-header">
           <span class="card-title">${escapeHtml(it[config.titleField] || ("Élément #" + it.ID))}</span>
           ${hasStatut ? `<span class="badge ${it.Statut === 'Actif' ? 'badge-both' : 'badge-info'}">${escapeHtml(it.Statut)}</span>` : ""}
         </div>
-        <p style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(it[config.subField] || "")} ${it.Auteur_RPE ? "• Par " + escapeHtml(it.Auteur_RPE) : ""}</p>
+        <p style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(subInfo)} ${it.Auteur_RPE ? "• Par " + escapeHtml(it.Auteur_RPE) : ""}</p>
         <div class="admin-actions">
-          <button class="btn-edit" onclick="startEditItem('${tab}', ${it.ID})">✏️ Modifier</button>
-          ${hasStatut ? `<button class="chip" onclick="adminToggleStatus('${tab}', ${it.ID}, '${it.Statut === 'Actif' ? 'Inactif' : 'Actif'}')">${it.Statut === "Actif" ? "Désactiver" : "Activer"}</button>` : ""}
-          <button class="btn-del" onclick="adminDeleteItem('${tab}', ${it.ID})">🗑️ Supprimer</button>
+          <button type="button" class="btn-edit" onclick="startEditItem('${tab}', '${escapeAttr(it.ID)}')">✏️ Modifier</button>
+          ${hasStatut ? `<button type="button" class="chip" onclick="adminToggleStatus('${tab}', '${escapeAttr(it.ID)}', '${it.Statut === 'Actif' ? 'Inactif' : 'Actif'}')">${it.Statut === "Actif" ? "Désactiver" : "Activer"}</button>` : ""}
+          <button type="button" class="btn-del" onclick="adminDeleteItem('${tab}', '${escapeAttr(it.ID)}')">🗑️ Supprimer</button>
         </div>
       </div>
     `;
@@ -557,12 +895,12 @@ function syncLocalDemoAfterChange(table, actionType, id, item) {
 
   if (actionType === "add") {
     const maxId = adminDashboardData[key].reduce((m, x) => Math.max(m, Number(x.ID) || 0), 0);
-    const newObj = { ID: maxId + 1, ...item, Statut: "Actif", Date_Pub: "2026-11-29", Auteur_RPE: adminSession.nomAffiche };
+    const newObj = { ID: maxId + 1, ...item, Statut: "Actif", Date_Pub: new Date().toISOString().slice(0, 10), Auteur_RPE: adminSession.nomAffiche };
     adminDashboardData[key].push(newObj);
   } else if (actionType === "edit") {
-    adminDashboardData[key] = adminDashboardData[key].map(x => String(x.ID) === String(id) ? { ...x, ...item, Auteur_RPE: adminSession.nomAffiche } : x);
+    adminDashboardData[key] = adminDashboardData[key].map(x => String(x.ID).trim() === String(id).trim() ? { ...x, ...item, Auteur_RPE: adminSession.nomAffiche } : x);
   } else if (actionType === "delete") {
-    adminDashboardData[key] = adminDashboardData[key].filter(x => String(x.ID) !== String(id));
+    adminDashboardData[key] = adminDashboardData[key].filter(x => String(x.ID).trim() !== String(id).trim());
   }
 
   if (appData[key]) {
@@ -576,10 +914,14 @@ async function adminSaveItem(e, table, editId) {
   const formData = new FormData(e.target);
   const item = Object.fromEntries(formData.entries());
 
+  if (table === "Agenda" && !item.Date_Fin) {
+    item.Date_Fin = item.Date;
+  }
+
   if (!API_URL) {
     syncLocalDemoAfterChange(table, editId !== null ? "edit" : "add", editId, item);
     editingContext = null;
-    alert("✅ Mode démo : Modification prise en compte localement. Reliez l'URL Apps Script pour enregistrer dans Google Sheets.");
+    alert("✅ Mode démo : Enregistré localement.");
     renderAdminTab(table);
     return;
   }
@@ -594,7 +936,7 @@ async function adminSaveItem(e, table, editId) {
     adminDashboardData = json.adminData;
     editingContext = null;
     alert("✅ Enregistré dans la base de données (" + adminSession.nomAffiche + ") !");
-    fetchPublicData();
+    await fetchPublicData();
     renderAdminTab(table);
   } else {
     alert("❌ " + json.message);
@@ -606,7 +948,9 @@ async function adminDeleteItem(table, id) {
 
   if (!API_URL) {
     syncLocalDemoAfterChange(table, "delete", id, null);
-    renderAdminTab(currentAdminTab);
+    if (document.getElementById("sec-admin").classList.contains("active")) {
+      renderAdminTab(currentAdminTab);
+    }
     return;
   }
 
@@ -623,8 +967,10 @@ async function adminDeleteItem(table, id) {
   const json = await res.json();
   if (json.status === "success") {
     adminDashboardData = json.adminData;
-    fetchPublicData();
-    renderAdminTab(currentAdminTab);
+    await fetchPublicData();
+    if (document.getElementById("sec-admin").classList.contains("active")) {
+      renderAdminTab(currentAdminTab);
+    }
   } else {
     alert("❌ " + json.message);
   }
@@ -649,7 +995,7 @@ async function adminToggleStatus(table, id, newStatus) {
   const json = await res.json();
   if (json.status === "success") {
     adminDashboardData = json.adminData;
-    fetchPublicData();
+    await fetchPublicData();
     renderAdminTab(currentAdminTab);
   }
 }
@@ -661,7 +1007,7 @@ async function adminAnswerQuestion(id) {
 
   if (!API_URL) {
     adminDashboardData.questions = adminDashboardData.questions.map(q =>
-      String(q.ID) === String(id) ? { ...q, Statut_Moderation: "Traité", Reponse_RPE: reponse, Repondu_Par: adminSession.nomAffiche } : q
+      String(q.ID).trim() === String(id).trim() ? { ...q, Statut_Moderation: "Traité", Reponse_RPE: reponse, Repondu_Par: adminSession.nomAffiche } : q
     );
     renderAdminTab("questions");
     return;
@@ -682,7 +1028,7 @@ async function adminAnswerQuestion(id) {
   if (json.status === "success") {
     adminDashboardData = json.adminData;
     alert("✅ Réponse enregistrée !");
-    fetchPublicData();
+    await fetchPublicData();
     renderAdminTab("questions");
   }
 }
@@ -696,6 +1042,9 @@ function escapeHtml(str) {
     .replace(/"/g, "&quot;");
 }
 
+function escapeAttr(str) {
+  return escapeHtml(str).replace(/'/g, "&#39;");
+}
 
 // --- CALENDRIER FRANÇAIS : VACANCES ZONE C (2026-2027) & JOURS FÉRIÉS ---
 const ZONE_C_VACATIONS = [
@@ -721,8 +1070,8 @@ const FRENCH_HOLIDAYS = {
   "2027-08-15": "Assomption (jour férié)"
 };
 
-let calViewDate = new Date(2026, 10, 1); // Novembre 2026 par défaut
-let selectedDateStr = "2026-11-29";
+let calViewDate = new Date();
+let selectedDateStr = new Date().toISOString().slice(0, 10);
 
 function formatIsoDate(y, m, d) {
   const mm = String(m + 1).padStart(2, "0");
@@ -738,6 +1087,13 @@ function getHolidayForDate(isoStr) {
   return FRENCH_HOLIDAYS[isoStr] || null;
 }
 
+function isEventOnDate(ev, isoStr) {
+  const start = String(ev.Date || "");
+  const end = String(ev.Date_Fin || ev.Date || "");
+  if (!start) return false;
+  return isoStr >= start && isoStr <= (end >= start ? end : start);
+}
+
 function changeCalendarMonth(delta) {
   calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + delta, 1);
   renderCalendarGrid();
@@ -746,7 +1102,6 @@ function changeCalendarMonth(delta) {
 function selectCalendarDay(isoStr) {
   selectedDateStr = isoStr;
   renderCalendarGrid();
-  renderSelectedDayDetail();
 }
 
 function renderCalendarGrid() {
@@ -758,7 +1113,6 @@ function renderCalendarGrid() {
   const month = calViewDate.getMonth();
   labelEl.textContent = calViewDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
 
-  // Premier jour du mois (Lundi = 0 ... Dimanche = 6)
   const firstDayJs = new Date(year, month, 1).getDay();
   const startOffset = (firstDayJs + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
@@ -775,7 +1129,7 @@ function renderCalendarGrid() {
     const iso = formatIsoDate(year, month, day);
     const vac = getVacationForDate(iso);
     const ferie = getHolidayForDate(iso);
-    const dayEvents = events.filter(ev => String(ev.Date) === iso);
+    const dayEvents = events.filter(ev => isEventOnDate(ev, iso));
 
     const classes = ["cal-day"];
     if (vac) classes.push("is-vacation");
@@ -785,9 +1139,9 @@ function renderCalendarGrid() {
 
     const dots = [];
     if (vac) dots.push(`<span class="mini-dot" style="background:#D4A017;" title="${escapeHtml(vac.label)}"></span>`);
-    if (ferie) dots.push(`<span class="mini-dot" style="background:#E76F51;" title="${escapeHtml(ferie)}"></span>`);
+    if (ferie) dots.push(`<span class="mini-dot" style="background:#E85A71;" title="${escapeHtml(ferie)}"></span>`);
     dayEvents.forEach(ev => {
-      const col = ev.Ecole === "Maternelle" ? "#2E86AB" : (ev.Ecole === "Elementaire" ? "#D97757" : "#3B7A6B");
+      const col = ev.Ecole === "Maternelle" ? "#008FA3" : (ev.Ecole === "Elementaire" ? "#F28C28" : "#7CB832");
       dots.push(`<span class="mini-dot" style="background:${col};" title="${escapeHtml(ev.Titre)}"></span>`);
     });
 
@@ -814,7 +1168,7 @@ function renderSelectedDayDetail() {
 
   const vac = getVacationForDate(selectedDateStr);
   const ferie = getHolidayForDate(selectedDateStr);
-  const dayEvents = (appData.agenda || []).filter(ev => String(ev.Date) === selectedDateStr);
+  const dayEvents = (appData.agenda || []).filter(ev => isEventOnDate(ev, selectedDateStr));
 
   let tagsHtml = "";
   if (ferie) tagsHtml += `<span class="cal-context-tag tag-ferie">🇫🇷 ${escapeHtml(ferie)}</span>`;
@@ -823,12 +1177,12 @@ function renderSelectedDayDetail() {
 
   const eventsHtml = dayEvents.length
     ? dayEvents.map(ev => `
-        <div style="background:#FAF8F5; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px;">
+        <div style="background:#F7FBFD; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
             <strong>${escapeHtml(ev.Titre)}</strong>
             ${getEcoleBadge(ev.Ecole)}
           </div>
-          <p style="font-size:0.84rem; color:var(--primary); font-weight:600; margin-top:4px;">🕒 ${escapeHtml(ev.Heure || "")} • 📍 ${escapeHtml(ev.Lieu || "")}</p>
+          <p style="font-size:0.84rem; color:var(--primary-dark); font-weight:600; margin-top:4px;">📆 ${escapeHtml(formatEventDateRange(ev))} à ${escapeHtml(ev.Heure || "")} • 📍 ${escapeHtml(ev.Lieu || "")}</p>
           <p style="font-size:0.88rem; margin-top:4px;">${escapeHtml(ev.Description || "")}</p>
         </div>
       `).join("")
@@ -846,6 +1200,11 @@ function renderSelectedDayDetail() {
   `;
 }
 
+function toggleAgendaAddCollapsible() {
+  agendaAddCollapsed = !agendaAddCollapsed;
+  renderAgendaAddPanel();
+}
+
 function renderAgendaAddPanel() {
   const panel = document.getElementById("agenda-add-panel");
   if (!panel) return;
@@ -857,51 +1216,70 @@ function renderAgendaAddPanel() {
   panel.style.display = "block";
   panel.innerHTML = `
     <div class="card" style="border-color:var(--primary);">
-      <h4 style="margin-bottom:10px; color:var(--primary);">➕ Ajouter un événement à l'agenda (Espace RPE)</h4>
-      <form onsubmit="submitAgendaEventFromCalendar(event)">
-        <div class="form-group">
-          <label>Titre de l'événement *</label>
-          <input type="text" name="Titre" class="form-control" required placeholder="Ex : Réunion préparation kermesse">
-        </div>
-        <div class="form-group">
-          <label>Date *</label>
-          <input type="date" id="cal-add-date" name="Date" class="form-control" value="${escapeHtml(selectedDateStr)}" required>
-        </div>
-        <div class="form-group">
-          <label>Heure *</label>
-          <input type="text" name="Heure" class="form-control" value="18:00" required>
-        </div>
-        <div class="form-group">
-          <label>Lieu *</label>
-          <input type="text" name="Lieu" class="form-control" required placeholder="Ex : Groupe scolaire de la Taffarette">
-        </div>
-        <div class="form-group">
-          <label>École concernée</label>
-          <select name="Ecole" class="form-control">
-            <option value="Maternelle">Maternelle</option>
-            <option value="Elementaire">Élémentaire</option>
-            <option value="Les deux" selected>Les deux</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Description *</label>
-          <textarea name="Description" class="form-control" rows="2" required></textarea>
-        </div>
-        <div class="form-group">
-          <label>Modalités de participation</label>
-          <input type="text" name="Modalites" class="form-control" placeholder="Ex : Entrée libre / Sur inscription">
-        </div>
-        <button type="submit" class="btn-primary">Enregistrer l'événement dans l'agenda</button>
-      </form>
+      <div class="collapsible-header" onclick="toggleAgendaAddCollapsible()">
+        <h4 style="margin:0; color:var(--primary-dark);">➕ Ajouter un événement à l'agenda (Espace RPE)</h4>
+        <span class="collapsible-toggle">${agendaAddCollapsed ? "▼ Ouvrir" : "▲ Réduire"}</span>
+      </div>
+      ${agendaAddCollapsed ? "" : `
+        <form onsubmit="submitAgendaEventFromCalendar(event)" style="margin-top:14px;">
+          <div class="form-group">
+            <label>Titre de l'événement *</label>
+            <input type="text" name="Titre" class="form-control" required placeholder="Ex : Réunion préparation kermesse">
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Date de début *</label>
+              <input type="date" id="cal-add-date" name="Date" class="form-control" value="${escapeHtml(selectedDateStr)}" required>
+            </div>
+            <div class="form-group">
+              <label>Date de fin (optionnel)</label>
+              <input type="date" id="cal-add-date-fin" name="Date_Fin" class="form-control" value="${escapeHtml(selectedDateStr)}">
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label>Heure *</label>
+              <input type="text" name="Heure" class="form-control" value="18:00" required>
+            </div>
+            <div class="form-group">
+              <label>École concernée</label>
+              <select name="Ecole" class="form-control">
+                <option value="Maternelle">Maternelle</option>
+                <option value="Elementaire">Élémentaire</option>
+                <option value="Les deux" selected>Les deux</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Lieu *</label>
+            <input type="text" name="Lieu" class="form-control" required placeholder="Ex : Groupe scolaire de la Taffarette">
+          </div>
+          <div class="form-group">
+            <label>Description *</label>
+            <textarea name="Description" class="form-control" rows="2" required></textarea>
+          </div>
+          <div class="form-group">
+            <label>Modalités de participation</label>
+            <input type="text" name="Modalites" class="form-control" placeholder="Ex : Entrée libre / Sur inscription">
+          </div>
+          <button type="submit" class="btn-primary">Enregistrer l'événement dans l'agenda</button>
+        </form>
+      `}
     </div>
   `;
 }
 
 function prefillAgendaFormDate(isoStr) {
+  agendaAddCollapsed = false;
+  renderAgendaAddPanel();
   const input = document.getElementById("cal-add-date");
+  const inputFin = document.getElementById("cal-add-date-fin");
   if (input) {
     input.value = isoStr;
     input.focus();
+  }
+  if (inputFin) {
+    inputFin.value = isoStr;
   }
 }
 
@@ -910,14 +1288,16 @@ async function submitAgendaEventFromCalendar(e) {
   if (!adminSession) return;
   const formData = new FormData(e.target);
   const item = Object.fromEntries(formData.entries());
+  if (!item.Date_Fin) item.Date_Fin = item.Date;
 
   if (!API_URL) {
     syncLocalDemoAfterChange("Agenda", "add", null, item);
     selectedDateStr = item.Date;
     const parts = item.Date.split("-");
     calViewDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    agendaAddCollapsed = true;
     renderAll();
-    alert("✅ Événement ajouté à l'agenda (mode démo local). Reliez l'URL Apps Script pour sauvegarder dans Google Sheets.");
+    alert("✅ Événement ajouté à l'agenda (mode démo local).");
     return;
   }
 
@@ -935,6 +1315,7 @@ async function submitAgendaEventFromCalendar(e) {
   if (json.status === "success") {
     adminDashboardData = json.adminData;
     selectedDateStr = item.Date;
+    agendaAddCollapsed = true;
     await fetchPublicData();
     alert("✅ Événement enregistré dans l'agenda par " + adminSession.nomAffiche + " !");
   } else {

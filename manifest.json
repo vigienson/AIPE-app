@@ -4,8 +4,8 @@
   "description": "Application des Représentants de Parents d'Élèves de Ferrières-en-Brie - Informations, Agenda, Prévention & Échanges.",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#FAF8F5",
-  "theme_color": "#3B7A6B",
+  "background_color": "#F7FBFD",
+  "theme_color": "#008FA3",
   "orientation": "portrait-primary",
   "icons": [
     {

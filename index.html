@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>AIPE Ferrières-en-Brie</title>
-  <meta name="theme-color" content="#3B7A6B">
+  <meta name="theme-color" content="#008FA3">
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="logo-aipe.png" type="image/png">
   <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,7 +20,7 @@
         <p>Parents d'Élèves • Maternelle & Élémentaire</p>
       </div>
     </div>
-    <button class="btn-icon" onclick="navigate('admin')" title="Espace RPE">🔒 RPE</button>
+    <button class="btn-icon" id="header-rpe-btn" onclick="navigate('admin')" title="Espace RPE">🔒 RPE</button>
   </header>
 
   <main class="container">
@@ -53,18 +53,16 @@
         </div>
       </div>
 
-      <div class="card" style="background:#FFFDF7; border-color:#E9C46A;">
-        <div class="card-header">
-          <span class="card-title">💡 Conseil prévention du mois</span>
-          <span class="badge badge-both">Parent-Enfant</span>
-        </div>
-        <p style="font-size:0.9rem;"><strong>La météo des émotions :</strong> Le soir au dîner, proposez à votre enfant de décrire sa journée avec un temps météo (soleil, nuage, éclair, arc-en-ciel) pour l'aider à mettre des mots sur ses ressentis sans jugement.</p>
-      </div>
+      <div id="conseil-mois-container"></div>
 
       <h3 style="margin: 18px 0 10px; font-size:1.1rem;">📅 Prochains événements</h3>
       <div id="home-events-list"></div>
 
-      <h3 style="margin: 18px 0 10px; font-size:1.1rem;">📰 Actualités récentes</h3>
+      <div class="section-header-row">
+        <h3 style="font-size:1.1rem; margin:0;">📰 Actualités récentes</h3>
+        <div id="home-news-admin-bar"></div>
+      </div>
+      <div id="home-news-editor"></div>
       <div id="home-news-list"></div>
     </section>
 
@@ -111,10 +109,17 @@
 
     <!-- 3. PRÉVENTION -->
     <section id="sec-prevention" class="section">
-      <h2 class="page-title">💛 Espace Prévention</h2>
-      <p class="page-subtitle">Fiches repères conçues pour être lues et partagées entre un adulte et un enfant.</p>
+      <div class="section-header-row" style="margin-top:0;">
+        <div>
+          <h2 class="page-title">💛 Espace Prévention</h2>
+          <p class="page-subtitle" style="margin-bottom:0;">Fiches repères conçues pour être lues et partagées entre un adulte et un enfant.</p>
+        </div>
+        <div id="prevention-admin-bar"></div>
+      </div>
 
-      <div class="theme-grid" id="prevention-themes">
+      <div id="prevention-inline-editor" style="margin-top:14px;"></div>
+
+      <div class="theme-grid" id="prevention-themes" style="margin-top:16px;">
         <div class="theme-card active" onclick="selectPreventionTheme(&quot;Mon corps m'appartient&quot;, this)">
           <strong>🛡️ Mon corps m'appartient</strong>
           <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Anatomie, intimité, limites corporelles et consentement.</p>
@@ -149,12 +154,17 @@
       <div id="faq-list"></div>
 
       <div class="card" style="margin-top:24px;">
-        <h3 style="margin-bottom:10px; color:var(--primary);">✉️ Poser une question aux RPE</h3>
+        <h3 style="margin-bottom:10px; color:var(--primary-dark);">✉️ Poser une question aux RPE</h3>
         
         <div class="warning-box">
-          <strong>⚠️ Cadre d'utilisation important :</strong>
-          Cette boîte à questions sert uniquement à poser des questions générales sur la vie scolaire et les actions des RPE. <strong>Elle ne doit pas être utilisée pour signaler une situation de danger ou de maltraitance.</strong><br>
-          En cas d'urgence ou d'inquiétude pour un enfant, appelez immédiatement le <strong>119 (Allô Enfance en Danger, gratuit et confidentiel 24h/24)</strong>, le <strong>15 / 112</strong>, ou contactez la direction d'école / les services sociaux.
+          <strong class="warn-title">⚠️ Cadre d'utilisation important</strong>
+          <p>Cette boîte à questions sert uniquement à poser des questions générales sur la vie scolaire et les actions des RPE. <strong>Elle ne doit pas être utilisée pour signaler une situation de danger ou de maltraitance.</strong></p>
+          <p style="margin-top:8px;">En cas d'urgence ou d'inquiétude pour un enfant, contactez immédiatement les services compétents :</p>
+          <ul class="emergency-list">
+            <li>📞 <strong>119 — Allô Enfance en Danger</strong> (appel gratuit, anonyme et confidentiel 24h/24)</li>
+            <li>🚑 <strong>15</strong> (SAMU) ou <strong>112</strong> (Numéro d'urgence européen)</li>
+            <li>🏫 Directement la <strong>direction de l'école</strong> ou les <strong>services sociaux</strong> de la commune</li>
+          </ul>
         </div>
 
         <form id="question-form" onsubmit="submitPublicQuestion(event)">
@@ -198,7 +208,7 @@
 
       <div class="card">
         <h3 style="margin-bottom:8px;">1. Éditeur de l'application</h3>
-        <p style="font-size:0.9rem;"><strong>Association AIPE Ferrières-en-Brie</strong> (Association de Parents d'Élèves).<br>Contact : <span id="legal-contact">aipe.ferrieres@gmail.com</span></p>
+        <p style="font-size:0.9rem;"><strong>Association AIPE Ferrières-en-Brie</strong> (Association Indépendante des Parents d'Élèves).<br>Contact : <span id="legal-contact">aipe.ferrieres@gmail.com</span></p>
       </div>
 
       <div class="card">
@@ -234,7 +244,7 @@
             <input type="password" id="adm-pass" class="form-control" required placeholder="••••••••">
           </div>
           <button type="submit" class="btn-primary">Se connecter</button>
-          <p id="adm-login-error" style="color:#D9534F; margin-top:8px; font-size:0.88rem;"></p>
+          <p id="adm-login-error" style="color:#B8253C; margin-top:8px; font-size:0.88rem;"></p>
         </form>
       </div>
 
@@ -242,7 +252,7 @@
         <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
           <div>
             <strong id="adm-welcome">Connecté</strong>
-            <p style="font-size:0.8rem; color:var(--text-muted);">Vos ajouts sont signés automatiquement à votre nom.</p>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Vos ajouts et modifications sont signés à votre nom.</p>
           </div>
           <button class="chip" onclick="logoutAdmin()">Déconnexion</button>
         </div>
