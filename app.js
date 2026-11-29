@@ -1,5 +1,5 @@
 /**
- * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V7)
+ * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V8)
  * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé (V5).
  */
 const API_URL = "https://script.google.com/macros/s/AKfycbyOkbHVL8dKjeQKUttSy2OkCkTk3JqhG_TiiD6cYV9a3fkso3_DDkYyjWUxMgIcS1AdCw/exec";
@@ -1630,6 +1630,12 @@ function selectCalendarDay(isoStr) {
   renderCalendarGrid();
 }
 
+function getEventPillClass(ecole) {
+  if (ecole === "Maternelle") return "ev-mat";
+  if (ecole === "Elementaire") return "ev-elem";
+  return "ev-both";
+}
+
 function renderCalendarGrid() {
   const labelEl = document.getElementById("cal-month-label");
   const gridEl = document.getElementById("cal-days-grid");
@@ -1644,18 +1650,89 @@ function renderCalendarGrid() {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  let html = "";
-  for (let i = 0; i < startOffset; i++) {
-    html += `<div class="cal-day empty"></div>`;
+  // Construire les cellules de la grille (null pour cases vides, objet jour sinon)
+  const totalSlots = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+  const slots = [];
+  for (let i = 0; i < totalSlots; i++) {
+    const dayNum = i - startOffset + 1;
+    if (dayNum < 1 || dayNum > daysInMonth) {
+      slots.push(null);
+    } else {
+      slots.push({
+        day: dayNum,
+        iso: formatIsoDate(year, month, dayNum),
+        colIndex: i % 7,
+        lanes: []
+      });
+    }
   }
 
-  const events = appData.agenda || [];
+  // Trier les événements (multi-jours les plus longs en premier pour un alignement horizontal régulier)
+  const events = (appData.agenda || [])
+    .map(normalizeEventRecord)
+    .sort((a, b) => {
+      const durA = (new Date(a.Date_Fin) - new Date(a.Date));
+      const durB = (new Date(b.Date_Fin) - new Date(b.Date));
+      if (durB !== durA) return durB - durA;
+      return String(a.Date).localeCompare(String(b.Date));
+    });
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const iso = formatIsoDate(year, month, day);
+  // Attribution de pistes (lanes) semaine par semaine pour que les événements multi-jours
+  // s'affichent sur la même ligne horizontale et que le texte s'étende lisiblement sur les jours
+  for (let weekStart = 0; weekStart < slots.length; weekStart += 7) {
+    const weekSlots = slots.slice(weekStart, weekStart + 7);
+    const validDays = weekSlots.filter(Boolean);
+    if (!validDays.length) continue;
+
+    const weekFirstIso = validDays[0].iso;
+    const weekLastIso = validDays[validDays.length - 1].iso;
+
+    const weekEvents = events.filter(ev => ev.Date <= weekLastIso && ev.Date_Fin >= weekFirstIso);
+
+    weekEvents.forEach(ev => {
+      const coveredIndices = [];
+      weekSlots.forEach((slot, idx) => {
+        if (slot && slot.iso >= ev.Date && slot.iso <= ev.Date_Fin) {
+          coveredIndices.push(idx);
+        }
+      });
+      if (!coveredIndices.length) return;
+
+      let laneIdx = 0;
+      while (coveredIndices.some(idx => weekSlots[idx].lanes[laneIdx] !== undefined)) {
+        laneIdx++;
+      }
+
+      coveredIndices.forEach((idx, posInWeek) => {
+        const slot = weekSlots[idx];
+        const isGlobalStart = slot.iso === ev.Date;
+        const isGlobalEnd = slot.iso === ev.Date_Fin;
+        const isVisualStart = posInWeek === 0;
+        const isVisualEnd = posInWeek === coveredIndices.length - 1;
+        const spanCount = coveredIndices.length;
+
+        slot.lanes[laneIdx] = {
+          ev,
+          isGlobalStart,
+          isGlobalEnd,
+          isVisualStart,
+          isVisualEnd,
+          spanCount
+        };
+      });
+    });
+  }
+
+  let html = "";
+  slots.forEach(slot => {
+    if (!slot) {
+      html += `<div class="cal-day empty"></div>`;
+      return;
+    }
+
+    const { day, iso, lanes } = slot;
     const vac = getVacationForDate(iso);
     const ferie = getHolidayForDate(iso);
-    const dayEvents = events.filter(ev => isEventOnDate(ev, iso));
 
     const classes = ["cal-day"];
     if (vac) classes.push("is-vacation");
@@ -1663,21 +1740,51 @@ function renderCalendarGrid() {
     if (iso === todayIso) classes.push("is-today");
     if (iso === selectedDateStr) classes.push("is-selected");
 
-    const dots = [];
-    if (vac) dots.push(`<span class="mini-dot" style="background:#D4A017;" title="${escapeHtml(vac.label)}"></span>`);
-    if (ferie) dots.push(`<span class="mini-dot" style="background:#E85A71;" title="${escapeHtml(ferie)}"></span>`);
-    dayEvents.forEach(ev => {
-      const col = ev.Ecole === "Maternelle" ? "#008FA3" : (ev.Ecole === "Elementaire" ? "#F28C28" : "#7CB832");
-      dots.push(`<span class="mini-dot" style="background:${col};" title="${escapeHtml(ev.Titre)}"></span>`);
-    });
+    const topBadges = [];
+    if (vac) topBadges.push(`<span class="mini-dot" style="background:#D4A017;" title="${escapeHtml(vac.label)}"></span>`);
+    if (ferie) topBadges.push(`<span class="mini-dot" style="background:#E85A71;" title="${escapeHtml(ferie)}"></span>`);
+
+    let eventsStackHtml = "";
+    for (let l = 0; l < lanes.length; l++) {
+      const entry = lanes[l];
+      if (!entry) {
+        eventsStackHtml += `<div class="cal-ev-pill" style="visibility:hidden;">&nbsp;</div>`;
+        continue;
+      }
+
+      const { ev, isGlobalStart, isGlobalEnd, isVisualStart, isVisualEnd, spanCount } = entry;
+      const pillClasses = ["cal-ev-pill", getEventPillClass(ev.Ecole)];
+
+      if (spanCount > 1) {
+        if (isVisualStart) pillClasses.push("span-start", "span-label-holder");
+        else if (isVisualEnd) pillClasses.push("span-end", "span-continuation-text");
+        else pillClasses.push("span-mid", "span-continuation-text");
+      } else {
+        if (!isGlobalStart && !isGlobalEnd) pillClasses.push("span-mid");
+        else if (!isGlobalStart) pillClasses.push("span-end");
+        else if (!isGlobalEnd) pillClasses.push("span-start");
+      }
+
+      const labelText = isVisualStart ? escapeHtml(ev.Titre) : "&nbsp;";
+      eventsStackHtml += `
+        <div class="${pillClasses.join(" ")}"
+             title="${escapeHtml(ev.Titre)} (${escapeHtml(formatEventDateTimeLine(ev))})"
+             onclick="event.stopPropagation(); selectCalendarDay('${iso}'); openEventBubble('${escapeAttr(ev.ID)}');">
+          ${labelText}
+        </div>
+      `;
+    }
 
     html += `
       <div class="${classes.join(" ")}" onclick="selectCalendarDay('${iso}')">
-        <span class="cal-day-num">${day}</span>
-        <div class="cal-day-dots">${dots.join("")}</div>
+        <div class="cal-day-top">
+          <span class="cal-day-num">${day}</span>
+          <div class="cal-day-badges">${topBadges.join("")}</div>
+        </div>
+        <div class="cal-events-stack">${eventsStackHtml}</div>
       </div>
     `;
-  }
+  });
 
   gridEl.innerHTML = html;
   renderSelectedDayDetail();
