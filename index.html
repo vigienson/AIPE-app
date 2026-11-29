@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AIPE Ferrières-en-Brie</title>
+  <meta name="theme-color" content="#3B7A6B">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="logo-aipe.png" type="image/png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="app-header">
+    <div class="header-brand" onclick="navigate('accueil')" style="cursor:pointer;">
+      <img src="logo-aipe.png" alt="Logo AIPE Ferrières-en-Brie" class="header-logo">
+      <div class="header-title">
+        <h1>AIPE Ferrières-en-Brie</h1>
+        <p>Parents d'Élèves • Maternelle & Élémentaire</p>
+      </div>
+    </div>
+    <button class="btn-icon" onclick="navigate('admin')" title="Espace RPE">🔒 RPE</button>
+  </header>
+
+  <main class="container">
+
+    <!-- 1. ACCUEIL -->
+    <section id="sec-accueil" class="section active">
+      <div class="card tip-box">
+        <div class="card-header">
+          <span class="card-title">🌱 Bienvenue sur l'espace AIPE</span>
+        </div>
+        <p style="font-size:0.92rem;">Votre portail d'information, de prévention et d'échange entre les familles et les Représentants de Parents d'Élèves (RPE) de Ferrières-en-Brie.</p>
+      </div>
+
+      <div class="quick-grid">
+        <div class="quick-btn" onclick="navigate('agenda')">
+          <span class="icon">📅</span>
+          <span>Agenda écoles</span>
+        </div>
+        <div class="quick-btn" onclick="navigate('prevention')">
+          <span class="icon">💛</span>
+          <span>Prévention</span>
+        </div>
+        <div class="quick-btn" onclick="navigate('faq')">
+          <span class="icon">💬</span>
+          <span>FAQ & Questions</span>
+        </div>
+        <div class="quick-btn" onclick="navigate('ecoles')">
+          <span class="icon">🏫</span>
+          <span>Nos écoles & RPE</span>
+        </div>
+      </div>
+
+      <div class="card" style="background:#FFFDF7; border-color:#E9C46A;">
+        <div class="card-header">
+          <span class="card-title">💡 Conseil prévention du mois</span>
+          <span class="badge badge-both">Parent-Enfant</span>
+        </div>
+        <p style="font-size:0.9rem;"><strong>La météo des émotions :</strong> Le soir au dîner, proposez à votre enfant de décrire sa journée avec un temps météo (soleil, nuage, éclair, arc-en-ciel) pour l'aider à mettre des mots sur ses ressentis sans jugement.</p>
+      </div>
+
+      <h3 style="margin: 18px 0 10px; font-size:1.1rem;">📅 Prochains événements</h3>
+      <div id="home-events-list"></div>
+
+      <h3 style="margin: 18px 0 10px; font-size:1.1rem;">📰 Actualités récentes</h3>
+      <div id="home-news-list"></div>
+    </section>
+
+    <!-- 2. AGENDA -->
+    <section id="sec-agenda" class="section">
+      <h2 class="page-title">📅 Agenda des écoles</h2>
+      <p class="page-subtitle">Conseils d'école, événements associatifs et dates clés de l'année.</p>
+
+      <div class="filter-bar">
+        <button class="chip active" onclick="filterAgenda('Tous', this)">Tous</button>
+        <button class="chip" onclick="filterAgenda('Maternelle', this)">🔵 Maternelle</button>
+        <button class="chip" onclick="filterAgenda('Elementaire', this)">🟠 Élémentaire</button>
+        <button class="chip" onclick="filterAgenda('Les deux', this)">🟢 Commun</button>
+      </div>
+
+      <div id="agenda-list"></div>
+    </section>
+
+    <!-- 3. PRÉVENTION -->
+    <section id="sec-prevention" class="section">
+      <h2 class="page-title">💛 Espace Prévention</h2>
+      <p class="page-subtitle">Fiches repères conçues pour être lues et partagées entre un adulte et un enfant.</p>
+
+      <div class="theme-grid" id="prevention-themes">
+        <div class="theme-card active" onclick="selectPreventionTheme(&quot;Mon corps m'appartient&quot;, this)">
+          <strong>🛡️ Mon corps m'appartient</strong>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Anatomie, intimité, limites corporelles et consentement.</p>
+        </div>
+        <div class="theme-card" onclick="selectPreventionTheme('Mes émotions', this)">
+          <strong>🌈 Mes émotions</strong>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Reconnaître, accueillir et exprimer ses ressentis.</p>
+        </div>
+        <div class="theme-card" onclick="selectPreventionTheme('Le respect des autres', this)">
+          <strong>🤝 Le respect des autres</strong>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Limites, relations entre enfants, prévention du harcèlement.</p>
+        </div>
+        <div class="theme-card" onclick="selectPreventionTheme(&quot;Je peux demander de l'aide&quot;, this)">
+          <strong>🆘 Je peux demander de l'aide</strong>
+          <p style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">Adultes de confiance, bons et mauvais secrets, situations inquiétantes.</p>
+        </div>
+      </div>
+
+      <div class="level-switch">
+        <button class="level-btn active" id="lvl-mat" onclick="selectPreventionLevel('Maternelle')">🧸 Parcours Maternelle</button>
+        <button class="level-btn" id="lvl-elem" onclick="selectPreventionLevel('Elementaire')">🎒 Parcours Élémentaire</button>
+      </div>
+
+      <div id="prevention-content"></div>
+    </section>
+
+    <!-- 4. FAQ & BOÎTE À QUESTIONS -->
+    <section id="sec-faq" class="section">
+      <h2 class="page-title">💬 FAQ & Boîte à questions</h2>
+      <p class="page-subtitle">Réponses validées par les RPE et espace d'échange avec les familles.</p>
+
+      <div id="faq-list"></div>
+
+      <div class="card" style="margin-top:24px;">
+        <h3 style="margin-bottom:10px; color:var(--primary);">✉️ Poser une question aux RPE</h3>
+        
+        <div class="warning-box">
+          <strong>⚠️ Cadre d'utilisation important :</strong>
+          Cette boîte à questions sert uniquement à poser des questions générales sur la vie scolaire et les actions des RPE. <strong>Elle ne doit pas être utilisée pour signaler une situation de danger ou de maltraitance.</strong><br>
+          En cas d'urgence ou d'inquiétude pour un enfant, appelez immédiatement le <strong>119 (Allô Enfance en Danger, gratuit et confidentiel 24h/24)</strong>, le <strong>15 / 112</strong>, ou contactez la direction d'école / les services sociaux.
+        </div>
+
+        <form id="question-form" onsubmit="submitPublicQuestion(event)">
+          <div class="form-group">
+            <label>Établissement concerné</label>
+            <select id="q-ecole" class="form-control">
+              <option value="Maternelle">École Maternelle</option>
+              <option value="Elementaire">École Élémentaire</option>
+              <option value="Les deux">Les deux écoles</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Votre prénom ou pseudo (facultatif — laissez vide pour rester anonyme)</label>
+            <input type="text" id="q-pseudo" class="form-control" placeholder="Ex : Parent de CP (optionnel)">
+          </div>
+          <div class="form-group">
+            <label>Votre question générale *</label>
+            <textarea id="q-text" class="form-control" rows="4" required placeholder="Écrivez votre question ici (aucun nom d'enfant)..."></textarea>
+          </div>
+          <button type="submit" class="btn-primary" id="q-submit-btn">Envoyer ma question aux RPE</button>
+          <p id="q-feedback" style="margin-top:10px; font-size:0.88rem; font-weight:600;"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- 5. NOS ÉCOLES & LES RPE -->
+    <section id="sec-ecoles" class="section">
+      <h2 class="page-title">🏫 Nos écoles</h2>
+      <p class="page-subtitle">Informations pratiques et contacts institutionnels utiles.</p>
+      <div id="ecoles-list"></div>
+
+      <h2 class="page-title" style="margin-top:26px;">👥 L'équipe des RPE</h2>
+      <p class="page-subtitle">Vos représentants de parents d'élèves AIPE Ferrières-en-Brie.</p>
+      <div id="rpe-list"></div>
+    </section>
+
+    <!-- 6. MENTIONS LÉGALES & CONFIDENTIALITÉ -->
+    <section id="sec-legal" class="section">
+      <h2 class="page-title">⚖️ Mentions légales & Confidentialité</h2>
+      <p class="page-subtitle">Engagements éthiques, protection de l'enfance et conformité RGPD.</p>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">1. Éditeur de l'application</h3>
+        <p style="font-size:0.9rem;"><strong>Association AIPE Ferrières-en-Brie</strong> (Association de Parents d'Élèves).<br>Contact : <span id="legal-contact">aipe.ferrieres@gmail.com</span></p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">2. Protection de l'enfance & Charte éthique</h3>
+        <ul style="padding-left:18px; font-size:0.9rem; line-height:1.7;">
+          <li><strong>Aucun compte enfant :</strong> L'application est conçue pour les parents et une consultation accompagnée parent-enfant.</li>
+          <li><strong>Aucune donnée nominative sur les enfants :</strong> Aucun nom, prénom ou photo d'enfant n'est collecté ni publié.</li>
+          <li><strong>Modération a priori :</strong> Aucun commentaire public libre n'est affiché sans validation préalable par les administrateurs RPE.</li>
+          <li><strong>Absence de conseil médical :</strong> Les contenus de prévention ont une vocation purement éducative et informative et ne remplacent jamais l'avis d'un professionnel de santé ou de l'éducation.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:8px;">3. Données personnelles, Hébergement & RGPD</h3>
+        <p style="font-size:0.9rem; margin-bottom:8px;">La consultation de l'application ne nécessite aucune inscription ni création de compte. L'AIPE ne dépose aucun cookie publicitaire ni traceur individuel.</p>
+        <p style="font-size:0.9rem;"><strong>Hébergement technique :</strong> L'interface est hébergée sur GitHub Pages (GitHub Inc.) et les contenus sont stockés sur Google Drive / Google Sheets (Google Ireland Ltd). Comme tout service web, ces prestataires techniques peuvent traiter des journaux de connexion (tels que l'adresse IP) à des fins de sécurité et de maintenance conformément à leurs politiques de confidentialité respectives. Par transparence, aucun anonymat technique absolu sur le réseau Internet ne peut être garanti.</p>
+      </div>
+    </section>
+
+    <!-- 7. ADMINISTRATION RPE -->
+    <section id="sec-admin" class="section">
+      <h2 class="page-title">🔒 Espace Administration RPE</h2>
+      <p class="page-subtitle">Gestion des contenus, modération et statistiques de consultation.</p>
+
+      <div id="admin-login-box" class="card">
+        <form onsubmit="loginAdmin(event)">
+          <div class="form-group">
+            <label>Identifiant RPE</label>
+            <input type="text" id="adm-user" class="form-control" required placeholder="Ex : claire.b">
+          </div>
+          <div class="form-group">
+            <label>Code d'accès personnel</label>
+            <input type="password" id="adm-pass" class="form-control" required placeholder="••••••••">
+          </div>
+          <button type="submit" class="btn-primary">Se connecter</button>
+          <p id="adm-login-error" style="color:#D9534F; margin-top:8px; font-size:0.88rem;"></p>
+        </form>
+      </div>
+
+      <div id="admin-dashboard" style="display:none;">
+        <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+          <div>
+            <strong id="adm-welcome">Connecté</strong>
+            <p style="font-size:0.8rem; color:var(--text-muted);">Vos ajouts sont signés automatiquement à votre nom.</p>
+          </div>
+          <button class="chip" onclick="logoutAdmin()">Déconnexion</button>
+        </div>
+
+        <h3 style="margin:14px 0 8px; font-size:1rem;">📊 Indicateurs de consultation</h3>
+        <div class="stats-grid" id="admin-stats"></div>
+
+        <div class="filter-bar">
+          <button class="chip active" onclick="switchAdminTab('questions', this)">📥 Questions</button>
+          <button class="chip" onclick="switchAdminTab('Actualites', this)">📰 Actualités</button>
+          <button class="chip" onclick="switchAdminTab('Agenda', this)">📅 Agenda</button>
+          <button class="chip" onclick="switchAdminTab('Prevention', this)">💛 Prévention</button>
+          <button class="chip" onclick="switchAdminTab('FAQ', this)">💬 FAQ</button>
+          <button class="chip" onclick="switchAdminTab('Ecoles', this)">🏫 Écoles</button>
+          <button class="chip" onclick="switchAdminTab('RPE', this)">👥 RPE</button>
+        </div>
+
+        <div id="admin-tab-content"></div>
+      </div>
+    </section>
+
+    <footer class="footer-links">
+      AIPE Ferrières-en-Brie • <a onclick="navigate('legal')">Mentions légales, Sécurité & RGPD</a>
+    </footer>
+
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-accueil" onclick="navigate('accueil')">
+      <span class="nav-icon">🏠</span><span>Accueil</span>
+    </button>
+    <button class="nav-item" id="nav-agenda" onclick="navigate('agenda')">
+      <span class="nav-icon">📅</span><span>Agenda</span>
+    </button>
+    <button class="nav-item" id="nav-prevention" onclick="navigate('prevention')">
+      <span class="nav-icon">💛</span><span>Prévention</span>
+    </button>
+    <button class="nav-item" id="nav-faq" onclick="navigate('faq')">
+      <span class="nav-icon">💬</span><span>FAQ</span>
+    </button>
+    <button class="nav-item" id="nav-ecoles" onclick="navigate('ecoles')">
+      <span class="nav-icon">🏫</span><span>Écoles & RPE</span>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
