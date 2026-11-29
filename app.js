@@ -81,6 +81,7 @@ function navigate(sectionId) {
 
 function renderAll() {
   renderHome();
+  renderCalendarGrid();
   renderAgenda();
   renderPrevention();
   renderFAQ();
@@ -316,6 +317,7 @@ async function loginAdmin(e) {
 }
 
 function logoutAdmin() {
+  renderCalendarGrid();
   adminSession = null;
   adminDashboardData = null;
   editingContext = null;
@@ -324,6 +326,7 @@ function logoutAdmin() {
 }
 
 function showAdminDashboard() {
+  renderCalendarGrid();
   document.getElementById("admin-login-box").style.display = "none";
   document.getElementById("admin-dashboard").style.display = "block";
   document.getElementById("adm-welcome").textContent = "👤 Connecté : " + adminSession.nomAffiche;
@@ -691,4 +694,250 @@ function escapeHtml(str) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+
+// --- CALENDRIER FRANÇAIS : VACANCES ZONE C (2026-2027) & JOURS FÉRIÉS ---
+const ZONE_C_VACATIONS = [
+  { start: "2026-10-17", end: "2026-11-01", label: "Vacances de la Toussaint (Zone C)" },
+  { start: "2026-12-19", end: "2027-01-03", label: "Vacances de Noël (Zone C)" },
+  { start: "2027-02-06", end: "2027-02-21", label: "Vacances d'Hiver (Zone C)" },
+  { start: "2027-04-03", end: "2027-04-18", label: "Vacances de Printemps (Zone C)" },
+  { start: "2027-07-03", end: "2027-08-31", label: "Vacances d'Été (Zone C)" }
+];
+
+const FRENCH_HOLIDAYS = {
+  "2026-11-01": "La Toussaint (jour férié)",
+  "2026-11-11": "Armistice 1918 (jour férié)",
+  "2026-12-25": "Noël (jour férié)",
+  "2027-01-01": "Jour de l'An (jour férié)",
+  "2027-03-29": "Lundi de Pâques (jour férié)",
+  "2027-05-01": "Fête du Travail (jour férié)",
+  "2027-05-06": "Ascension (jour férié)",
+  "2027-05-07": "Pont de l'Ascension (sans classe Zone C)",
+  "2027-05-08": "Victoire 1945 (jour férié)",
+  "2027-05-17": "Lundi de Pentecôte (jour férié)",
+  "2027-07-14": "Fête nationale (jour férié)",
+  "2027-08-15": "Assomption (jour férié)"
+};
+
+let calViewDate = new Date(2026, 10, 1); // Novembre 2026 par défaut
+let selectedDateStr = "2026-11-29";
+
+function formatIsoDate(y, m, d) {
+  const mm = String(m + 1).padStart(2, "0");
+  const dd = String(d).padStart(2, "0");
+  return `${y}-${mm}-${dd}`;
+}
+
+function getVacationForDate(isoStr) {
+  return ZONE_C_VACATIONS.find(v => isoStr >= v.start && isoStr <= v.end) || null;
+}
+
+function getHolidayForDate(isoStr) {
+  return FRENCH_HOLIDAYS[isoStr] || null;
+}
+
+function changeCalendarMonth(delta) {
+  calViewDate = new Date(calViewDate.getFullYear(), calViewDate.getMonth() + delta, 1);
+  renderCalendarGrid();
+}
+
+function selectCalendarDay(isoStr) {
+  selectedDateStr = isoStr;
+  renderCalendarGrid();
+  renderSelectedDayDetail();
+}
+
+function renderCalendarGrid() {
+  const labelEl = document.getElementById("cal-month-label");
+  const gridEl = document.getElementById("cal-days-grid");
+  if (!labelEl || !gridEl) return;
+
+  const year = calViewDate.getFullYear();
+  const month = calViewDate.getMonth();
+  labelEl.textContent = calViewDate.toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+
+  // Premier jour du mois (Lundi = 0 ... Dimanche = 6)
+  const firstDayJs = new Date(year, month, 1).getDay();
+  const startOffset = (firstDayJs + 6) % 7;
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayIso = new Date().toISOString().slice(0, 10);
+
+  let html = "";
+  for (let i = 0; i < startOffset; i++) {
+    html += `<div class="cal-day empty"></div>`;
+  }
+
+  const events = appData.agenda || [];
+
+  for (let day = 1; day <= daysInMonth; day++) {
+    const iso = formatIsoDate(year, month, day);
+    const vac = getVacationForDate(iso);
+    const ferie = getHolidayForDate(iso);
+    const dayEvents = events.filter(ev => String(ev.Date) === iso);
+
+    const classes = ["cal-day"];
+    if (vac) classes.push("is-vacation");
+    if (ferie) classes.push("is-ferie");
+    if (iso === todayIso) classes.push("is-today");
+    if (iso === selectedDateStr) classes.push("is-selected");
+
+    const dots = [];
+    if (vac) dots.push(`<span class="mini-dot" style="background:#D4A017;" title="${escapeHtml(vac.label)}"></span>`);
+    if (ferie) dots.push(`<span class="mini-dot" style="background:#E76F51;" title="${escapeHtml(ferie)}"></span>`);
+    dayEvents.forEach(ev => {
+      const col = ev.Ecole === "Maternelle" ? "#2E86AB" : (ev.Ecole === "Elementaire" ? "#D97757" : "#3B7A6B");
+      dots.push(`<span class="mini-dot" style="background:${col};" title="${escapeHtml(ev.Titre)}"></span>`);
+    });
+
+    html += `
+      <div class="${classes.join(" ")}" onclick="selectCalendarDay('${iso}')">
+        <span class="cal-day-num">${day}</span>
+        <div class="cal-day-dots">${dots.join("")}</div>
+      </div>
+    `;
+  }
+
+  gridEl.innerHTML = html;
+  renderSelectedDayDetail();
+  renderAgendaAddPanel();
+}
+
+function renderSelectedDayDetail() {
+  const box = document.getElementById("cal-selected-day-box");
+  if (!box) return;
+
+  const parts = selectedDateStr.split("-");
+  const dObj = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  const niceDate = dObj.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  const vac = getVacationForDate(selectedDateStr);
+  const ferie = getHolidayForDate(selectedDateStr);
+  const dayEvents = (appData.agenda || []).filter(ev => String(ev.Date) === selectedDateStr);
+
+  let tagsHtml = "";
+  if (ferie) tagsHtml += `<span class="cal-context-tag tag-ferie">🇫🇷 ${escapeHtml(ferie)}</span>`;
+  if (vac) tagsHtml += `<span class="cal-context-tag tag-vac">☀️ ${escapeHtml(vac.label)}</span>`;
+  if (!ferie && !vac) tagsHtml += `<span class="badge badge-info" style="margin-bottom:6px;">Période scolaire normale (Zone C)</span>`;
+
+  const eventsHtml = dayEvents.length
+    ? dayEvents.map(ev => `
+        <div style="background:#FAF8F5; border:1px solid var(--border); border-radius:10px; padding:10px; margin-top:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <strong>${escapeHtml(ev.Titre)}</strong>
+            ${getEcoleBadge(ev.Ecole)}
+          </div>
+          <p style="font-size:0.84rem; color:var(--primary); font-weight:600; margin-top:4px;">🕒 ${escapeHtml(ev.Heure || "")} • 📍 ${escapeHtml(ev.Lieu || "")}</p>
+          <p style="font-size:0.88rem; margin-top:4px;">${escapeHtml(ev.Description || "")}</p>
+        </div>
+      `).join("")
+    : `<p style="font-size:0.86rem; color:var(--text-muted); margin-top:6px;">Aucun événement programmé à cette date.</p>`;
+
+  const addBtnHtml = adminSession
+    ? `<div class="admin-actions"><button class="btn-secondary" onclick="prefillAgendaFormDate('${selectedDateStr}')">➕ Ajouter un événement le ${selectedDateStr}</button></div>`
+    : "";
+
+  box.innerHTML = `
+    <div style="font-weight:800; font-size:0.98rem; text-transform:capitalize; margin-bottom:6px;">📆 ${escapeHtml(niceDate)}</div>
+    <div>${tagsHtml}</div>
+    ${eventsHtml}
+    ${addBtnHtml}
+  `;
+}
+
+function renderAgendaAddPanel() {
+  const panel = document.getElementById("agenda-add-panel");
+  if (!panel) return;
+  if (!adminSession) {
+    panel.style.display = "none";
+    panel.innerHTML = "";
+    return;
+  }
+  panel.style.display = "block";
+  panel.innerHTML = `
+    <div class="card" style="border-color:var(--primary);">
+      <h4 style="margin-bottom:10px; color:var(--primary);">➕ Ajouter un événement à l'agenda (Espace RPE)</h4>
+      <form onsubmit="submitAgendaEventFromCalendar(event)">
+        <div class="form-group">
+          <label>Titre de l'événement *</label>
+          <input type="text" name="Titre" class="form-control" required placeholder="Ex : Réunion préparation kermesse">
+        </div>
+        <div class="form-group">
+          <label>Date *</label>
+          <input type="date" id="cal-add-date" name="Date" class="form-control" value="${escapeHtml(selectedDateStr)}" required>
+        </div>
+        <div class="form-group">
+          <label>Heure *</label>
+          <input type="text" name="Heure" class="form-control" value="18:00" required>
+        </div>
+        <div class="form-group">
+          <label>Lieu *</label>
+          <input type="text" name="Lieu" class="form-control" required placeholder="Ex : Groupe scolaire de la Taffarette">
+        </div>
+        <div class="form-group">
+          <label>École concernée</label>
+          <select name="Ecole" class="form-control">
+            <option value="Maternelle">Maternelle</option>
+            <option value="Elementaire">Élémentaire</option>
+            <option value="Les deux" selected>Les deux</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Description *</label>
+          <textarea name="Description" class="form-control" rows="2" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Modalités de participation</label>
+          <input type="text" name="Modalites" class="form-control" placeholder="Ex : Entrée libre / Sur inscription">
+        </div>
+        <button type="submit" class="btn-primary">Enregistrer l'événement dans l'agenda</button>
+      </form>
+    </div>
+  `;
+}
+
+function prefillAgendaFormDate(isoStr) {
+  const input = document.getElementById("cal-add-date");
+  if (input) {
+    input.value = isoStr;
+    input.focus();
+  }
+}
+
+async function submitAgendaEventFromCalendar(e) {
+  e.preventDefault();
+  if (!adminSession) return;
+  const formData = new FormData(e.target);
+  const item = Object.fromEntries(formData.entries());
+
+  if (!API_URL) {
+    syncLocalDemoAfterChange("Agenda", "add", null, item);
+    selectedDateStr = item.Date;
+    const parts = item.Date.split("-");
+    calViewDate = new Date(Number(parts[0]), Number(parts[1]) - 1, 1);
+    renderAll();
+    alert("✅ Événement ajouté à l'agenda (mode démo local). Reliez l'URL Apps Script pour sauvegarder dans Google Sheets.");
+    return;
+  }
+
+  const res = await fetch(API_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      action: "addItem",
+      identifiant: adminSession.identifiant,
+      motDePasse: adminSession.motDePasse,
+      table: "Agenda",
+      item
+    })
+  });
+  const json = await res.json();
+  if (json.status === "success") {
+    adminDashboardData = json.adminData;
+    selectedDateStr = item.Date;
+    await fetchPublicData();
+    alert("✅ Événement enregistré dans l'agenda par " + adminSession.nomAffiche + " !");
+  } else {
+    alert("❌ " + json.message);
+  }
 }

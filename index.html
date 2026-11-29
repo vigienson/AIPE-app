@@ -71,8 +71,34 @@
     <!-- 2. AGENDA -->
     <section id="sec-agenda" class="section">
       <h2 class="page-title">📅 Agenda des écoles</h2>
-      <p class="page-subtitle">Conseils d'école, événements associatifs et dates clés de l'année.</p>
+      <p class="page-subtitle">Calendrier français, vacances scolaires Zone C, jours fériés et événements des écoles.</p>
 
+      <div class="cal-toolbar">
+        <button class="cal-nav-btn" onclick="changeCalendarMonth(-1)">◀ Mois préc.</button>
+        <div class="cal-month-title" id="cal-month-label">Novembre 2026</div>
+        <button class="cal-nav-btn" onclick="changeCalendarMonth(1)">Mois suiv. ▶</button>
+      </div>
+
+      <div class="cal-legend">
+        <span class="legend-item"><span class="dot dot-vac"></span> Vacances Zone C</span>
+        <span class="legend-item"><span class="dot dot-ferie"></span> Jour férié</span>
+        <span class="legend-item"><span class="dot dot-mat"></span> Maternelle</span>
+        <span class="legend-item"><span class="dot dot-elem"></span> Élémentaire</span>
+        <span class="legend-item"><span class="dot dot-both"></span> Commun</span>
+      </div>
+
+      <div class="cal-grid-wrap">
+        <div class="cal-weekdays">
+          <div>Lun</div><div>Mar</div><div>Mer</div><div>Jeu</div><div>Ven</div><div>Sam</div><div>Dim</div>
+        </div>
+        <div class="cal-days" id="cal-days-grid"></div>
+      </div>
+
+      <div id="cal-selected-day-box" class="cal-day-detail"></div>
+
+      <div id="agenda-add-panel" style="display:none; margin-bottom:18px;"></div>
+
+      <h3 style="margin: 14px 0 8px; font-size:1.05rem;">📋 Liste des événements</h3>
       <div class="filter-bar">
         <button class="chip active" onclick="filterAgenda('Tous', this)">Tous</button>
         <button class="chip" onclick="filterAgenda('Maternelle', this)">🔵 Maternelle</button>
