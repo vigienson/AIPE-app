@@ -1,6 +1,6 @@
 /**
- * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V5)
- * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé (V4).
+ * CONFIGURATION DE L'APPLICATION AIPE FERRIÈRES-EN-BRIE (V6)
+ * Remplacez API_URL par l'URL /exec de votre Google Apps Script déployé (V5).
  */
 const API_URL = "https://script.google.com/macros/s/AKfycbyOkbHVL8dKjeQKUttSy2OkCkTk3JqhG_TiiD6cYV9a3fkso3_DDkYyjWUxMgIcS1AdCw/exec";
 
@@ -9,33 +9,27 @@ const DEFAULT_CONSEIL_MOIS = "La météo des émotions : Le soir au dîner, prop
 const DEMO_DATA = {
   conseilMois: DEFAULT_CONSEIL_MOIS,
   actualites: [
-    { ID: 1, Titre: "Bienvenue sur l'application AIPE Ferrières-en-Brie", Contenu: "L'Association Indépendante des Parents d'Élèves (AIPE) représente les familles aux conseils d'école du groupe scolaire de la Taffarette (Maternelle et Élémentaire) et organise des manifestations festives pour le bien-être des enfants et des parents.", Categorie: "Info", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Titre: "Menus de la semaine (@aipe.77164)", Contenu: "Les menus de la semaine et actualités de restauration scolaire sont relayés régulièrement sur notre compte Instagram @aipe.77164 ainsi que sur le Portail Famille de la mairie.", Categorie: "Cantine & Menus", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" }
+    { ID: "ACT-001", Titre: "Bienvenue sur l'application AIPE Ferrières-en-Brie", Contenu: "L'Association Indépendante des Parents d'Élèves (AIPE) représente les familles aux conseils d'école du groupe scolaire de la Taffarette (Maternelle et Élémentaire) et organise des manifestations festives pour le bien-être des enfants et des parents.", Categorie: "Info", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" },
+    { ID: "ACT-002", Titre: "Menus de la semaine (suivi @aipe.77164)", Contenu: "Les menus de la semaine et informations de restauration/vie scolaire sont partagés régulièrement via notre compte Instagram @aipe.77164 et le Portail Famille de la mairie.", Categorie: "Cantine & Menus", Statut: "Actif", Date_Pub: "2026-11-28", Auteur_RPE: "AIPE Ferrières" }
   ],
   agenda: [
-    { ID: 1, Titre: "Conseil d'école — Groupe scolaire de la Taffarette", Date: "2026-12-10", Date_Fin: "2026-12-10", Heure: "18:00", Lieu: "Groupe scolaire de la Taffarette (Ferrières-en-Brie)", Ecole: "Les deux", Description: "Réunion institutionnelle réunissant l'équipe enseignante, la mairie et les représentants de parents d'élèves AIPE.", Modalites: "Questions des parents à transmettre aux RPE en amont", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Titre: "Semaine culturelle & animations des familles", Date: "2027-03-18", Date_Fin: "2027-03-20", Heure: "14:00", Lieu: "Ferrières-en-Brie (77164)", Ecole: "Les deux", Description: "Manifestation conviviale organisée ou soutenue par l'AIPE (dans l'esprit du Carnaval et des fêtes locales) pour le bien-être des enfants et des parents.", Modalites: "Bénévoles bienvenus", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
+    { ID: "AGE-001", Titre: "Conseil d'école — Groupe scolaire de la Taffarette", Date: "2026-12-10", Date_Fin: "2026-12-10", Heure: "18:00", Lieu: "Groupe scolaire de la Taffarette (Ferrières-en-Brie)", Ecole: "Les deux", Description: "Réunion institutionnelle réunissant l'équipe enseignante, la mairie et les représentants de parents d'élèves AIPE.", Modalites: "Questions des parents à transmettre aux RPE en amont", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
+    { ID: "AGE-002", Titre: "Kermesse des écoles", Date: "2027-06-19", Date_Fin: "2027-06-19", Heure: "14:00", Lieu: "Cour de l'Élémentaire", Ecole: "Les deux", Description: "Stands de jeux, tombola, buvette et spectacles des enfants.", Modalites: "Entrée libre", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
   ],
   prevention: [
-    { ID: 1, Theme: "Mon corps m'appartient", Niveau: "Maternelle", Titre_Fiche: "Les parties intimes et le maillot de bain", Contenu_Adulte_Enfant: "Expliquer simplement que les parties du corps couvertes par le maillot de bain sont privées : personne n'a le droit de les toucher ou de les regarder, sauf un parent ou un médecin pour la santé et l'hygiène, en expliquant pourquoi.", Ressource_Livre_Lien: "Livre conseillé : « Mon corps est à moi » - Mai Lan Chapiron", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Theme: "Mon corps m'appartient", Niveau: "Elementaire", Titre_Fiche: "Comprendre le consentement au quotidien", Contenu_Adulte_Enfant: "Le consentement, c'est demander l'accord avant de faire un câlin, un bisou ou d'emprunter un objet. Chacun a le droit de dire NON, même à un copain ou un adulte de la famille, et ce non doit être respecté.", Ressource_Livre_Lien: "Ressource : Campagne nationale sur le consentement enfant", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 3, Theme: "Mes émotions", Niveau: "Maternelle", Titre_Fiche: "Accueillir les grosses colères", Contenu_Adulte_Enfant: "En maternelle, le cerveau de l'enfant ne sait pas encore réguler seul ses tempêtes émotionnelles. Nommer l'émotion (« Je vois que tu es très en colère ») aide l'enfant à retrouver son calme.", Ressource_Livre_Lien: "Livre conseillé : « La couleur des émotions » - Anna Llenas", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 4, Theme: "Mes émotions", Niveau: "Elementaire", Titre_Fiche: "Stress, tristesse et confiance en soi", Contenu_Adulte_Enfant: "Apprendre à repérer les signaux dans le corps (ventre noué, cœur qui bat vite) et identifier des astuces apaisantes : respirer profondément, dessiner ou en parler à un adulte.", Ressource_Livre_Lien: "Livre conseillé : « Les émotions » - Astrapi / Bayard", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 5, Theme: "Le respect des autres", Niveau: "Maternelle", Titre_Fiche: "Apprendre à vivre ensemble dans la cour", Contenu_Adulte_Enfant: "On peut être fâché sans taper ni mordre. Utiliser les mots pour dire « Stop, je n'aime pas ça » et aller chercher l'aide d'un adulte de la cour.", Ressource_Livre_Lien: "Livre conseillé : « Les mains ne sont pas faites pour taper »", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 6, Theme: "Le respect des autres", Niveau: "Elementaire", Titre_Fiche: "Prévenir le harcèlement scolaire", Contenu_Adulte_Enfant: "Le harcèlement, c'est quand un enfant subit de façon répétée des moqueries, des insultes, des coups ou est mis à l'écart par un ou plusieurs camarades. Ce n'est jamais de la faute de la victime.", Ressource_Livre_Lien: "Numéro national : 3018 (Non au harcèlement)", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 7, Theme: "Je peux demander de l'aide", Niveau: "Maternelle", Titre_Fiche: "Bons secrets et mauvais secrets", Contenu_Adulte_Enfant: "Un bon secret (comme une surprise d'anniversaire) rend joyeux. Un secret qui fait peur, qui rend triste ou met mal à l'aise est un mauvais secret : il faut toujours le raconter à un adulte de confiance.", Ressource_Livre_Lien: "Outil : La main des 5 adultes de confiance", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 8, Theme: "Je peux demander de l'aide", Niveau: "Elementaire", Titre_Fiche: "Qui sont mes adultes de confiance ?", Contenu_Adulte_Enfant: "Identifier ensemble 5 adultes vers qui se tourner en cas de problème (parents, enseignant, animateur périscolaire, grand-parent, infirmière scolaire). Si un adulte n'écoute pas, on en parle à un autre jusqu'à être entendu.", Ressource_Livre_Lien: "Numéro : 119 (Allô Enfance en Danger)", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
+    { ID: "PREV-001", Theme: "Mon corps m'appartient", Niveau: "Maternelle", Titre_Fiche: "Les règles d'or de mon intimité", Contenu_Adulte_Enfant: "Expliquer avec des mots simples la règle du maillot de bain et l'importance du consentement dès le plus jeune âge.\n\nLes parties du corps couvertes par le maillot de bain sont privées : personne n'a le droit de les toucher ou de les regarder, sauf un parent ou un médecin pour la santé et l'hygiène, en expliquant toujours pourquoi.", Ressource_Livre_Lien: "Livre : « Non c'est non ! » de Christine Naumann-Villemin", Statut: "Actif", Auteur_RPE: "AIPE Ferrières", Images_Drive: "", Pieces_Jointes: "" },
+    { ID: "PREV-002", Theme: "Mes émotions", Niveau: "Maternelle", Titre_Fiche: "La météo des émotions", Contenu_Adulte_Enfant: "Apprendre à identifier et nommer la colère, la tristesse, la peur ou la joie à travers des repères visuels simples.\n\nNommer l'émotion (« Je vois que tu es très en colère ») aide l'enfant à retrouver son calme et à se sentir compris.", Ressource_Livre_Lien: "Livre : « La couleur des émotions » d'Anna Llenas", Statut: "Actif", Auteur_RPE: "AIPE Ferrières", Images_Drive: "", Pieces_Jointes: "" },
+    { ID: "PREV-003", Theme: "Le respect des autres", Niveau: "Elementaire", Titre_Fiche: "Dire non au harcèlement et aux moqueries", Contenu_Adulte_Enfant: "Sensibiliser aux différences, encourager l'empathie et apprendre à stopper une situation blessante dans la cour.\n\nLe harcèlement, c'est quand un enfant subit de façon répétée des moqueries, des insultes, des coups ou est mis à l'écart. Ce n'est jamais de la faute de la victime.", Ressource_Livre_Lien: "Numéro 3018 / Plateforme ministérielle nonauharcelement.education.gouv.fr", Statut: "Actif", Auteur_RPE: "Camille Vigier", Images_Drive: "", Pieces_Jointes: "" },
+    { ID: "PREV-004", Theme: "Je peux demander de l'aide", Niveau: "Elementaire", Titre_Fiche: "Le réseau des adultes de confiance", Contenu_Adulte_Enfant: "Identifier les adultes repères (parents, enseignants, animateurs, RPE) vers qui se tourner sans crainte.\n\nSi un premier adulte n'est pas disponible ou ne comprend pas, on en parle à un deuxième adulte de sa liste jusqu'à être entendu.", Ressource_Livre_Lien: "Guide pratique AIPE & Affichage cour de récréation", Statut: "Actif", Auteur_RPE: "AIPE Ferrières", Images_Drive: "", Pieces_Jointes: "" }
   ],
   faq: [
-    { ID: 1, Categorie: "Vie de l'association", Question: "Comment contacter l'AIPE Ferrières-en-Brie et suivre ses actualités ?", Reponse: "Vous pouvez contacter l'association par mail à aipe.ferrieres@gmail.com, consulter la page dédiée sur le site de la Mairie de Ferrières-en-Brie, ou suivre nos publications sur Instagram (@aipe.77164) et Facebook.", Ressource_Lien: "https://ferrieres-en-brie.com/associations/aipe/", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" },
-    { ID: 2, Categorie: "Cantine & Périscolaire", Question: "Où consulter les menus de la semaine et gérer les inscriptions ?", Reponse: "Les menus de la semaine sont régulièrement partagés sur notre compte Instagram @aipe.77164. Les démarches d'inscription et de réservation (cantine, périscolaire) se font via le Portail Famille de la mairie de Ferrières-en-Brie.", Ressource_Lien: "https://www.instagram.com/aipe.77164/", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
+    { ID: "FAQ-001", Categorie: "Cantine / Périscolaire", Question: "Comment inscrire mon enfant aux activités périscolaires et à la cantine ?", Reponse: "Les inscriptions s'effectuent en ligne via le portail famille de la mairie de Ferrières-en-Brie ou auprès du service enfance.", Ressource_Lien: "https://ferrieresenbrie.fr/espace-famille", Statut: "Actif", Auteur_RPE: "AIPE Ferrières" }
   ],
   ecoles: [
-    { ID: 1, Etablissement: "École Maternelle — Groupe scolaire de la Taffarette", Adresse: "Ferrières-en-Brie (77164)", Telephone: "01 64 66 31 14 (Mairie)", Email: "aipe.ferrieres@gmail.com", Horaires: "8h30 - 11h30 / 13h30 - 16h30", Infos_Utiles: "Représentation des parents aux conseils d'école du groupe scolaire de la Taffarette. Portail Famille disponible sur le site de la mairie.", Contacts_Institutionnels: "Mairie de Ferrières-en-Brie (Place Auguste Trézy, 77164) • Portail Famille • Périscolaire" },
-    { ID: 2, Etablissement: "École Élémentaire — Groupe scolaire de la Taffarette", Adresse: "Ferrières-en-Brie (77164)", Telephone: "01 64 66 31 14 (Mairie)", Email: "aipe.ferrieres@gmail.com", Horaires: "8h30 - 11h30 / 13h30 - 16h30", Infos_Utiles: "Lien actif entre les familles, l'équipe pédagogique et la commune (et continuité avec le collège Cousteau).", Contacts_Institutionnels: "Mairie de Ferrières-en-Brie • Service Enfance & Périscolaire • Inspection" }
+    { ID: "ECO-001", Etablissement: "École Maternelle de Ferrières-en-Brie", Adresse: "Rue du Pressoir, 77164 Ferrières-en-Brie", Telephone: "Mme. PRATCH - 01 64 66 12 00", Email: "ce.0770542m@ac-creteil.fr", Horaires: "Lundi, Mardi, Jeudi, Vendredi : 8h30-11h30 / 13h30-16h30", Infos_Utiles: "Accueil périscolaire dès 7h30 et jusqu'à 19h00. Cantine scolaire sur place.", Contacts_Institutionnels: "Mairie : 01 64 66 30 00" }
   ],
   rpe: [
-    { ID: 1, Prenom_Nom: "Murielle Schulze Patout & Équipe AIPE", Role: "Contact & Représentants des Parents d'Élèves", Ecole_Rattachement: "Maternelle & Élémentaire", Presentation: "Association Indépendante des Parents d'Élèves (AIPE) engagée pour représenter les familles aux conseils d'école de la Taffarette et organiser des moments conviviaux.", Contact_Email: "aipe.ferrieres@gmail.com • 06 19 86 66 99", Missions_Projets: "Conseils d'école Maternelle/Élémentaire, relais des questions des parents, manifestations (Carnaval, fêtes...).", Statut: "Actif" }
+    { ID: "RPE-001", Prenom_Nom: "Murielle Schulze Patout & Équipe AIPE", Role: "Contact & Représentants des Parents d'Élèves", Ecole_Rattachement: "Maternelle & Élémentaire", Presentation: "Association Indépendante des Parents d'Élèves (AIPE) engagée pour représenter les familles aux conseils d'école de la Taffarette et organiser des moments conviviaux.", Contact_Email: "aipe.ferrieres@gmail.com • 06 19 86 66 99", Missions_Projets: "Conseils d'école Maternelle/Élémentaire, relais des questions des parents, manifestations.", Statut: "Actif" }
   ]
 };
 
@@ -50,9 +44,15 @@ let editingContext = null;
 
 // États des éditeurs inline (Accueil, Prévention, Accordéon Agenda)
 let isEditingConseil = false;
-let homeNewsEditState = null; // null | { mode: 'add' } | { mode: 'edit', item }
+let homeNewsEditState = null;
 let showPrevInlineForm = false;
 let agendaAddCollapsed = true;
+
+// Gestion des images collées par les RPE (stockées sur Google Drive)
+let pastedImagesRegistry = {
+  inline: [],
+  admin: []
+};
 
 document.addEventListener("DOMContentLoaded", () => {
   if ("serviceWorker" in navigator) {
@@ -61,6 +61,12 @@ document.addEventListener("DOMContentLoaded", () => {
   renderAll();
   if (API_URL) {
     fetchPublicData();
+  }
+});
+
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closePreventionBubble();
   }
 });
 
@@ -127,7 +133,7 @@ function formatEventDateRange(ev) {
   return d1;
 }
 
-// --- 1. ACCUEIL (CONSEIL DU MOIS & ACTUALITÉS ÉDITABLES PAR LES RPE) ---
+// --- 1. ACCUEIL ---
 
 function renderHome() {
   renderConseilMois();
@@ -144,7 +150,6 @@ function renderHome() {
     </div>
   `).join("") : `<p style="color:var(--text-muted);">Aucun événement à venir.</p>`;
 
-  // Barre admin sur la section Actualités de l'accueil
   const newsAdminBar = document.getElementById("home-news-admin-bar");
   if (newsAdminBar) {
     newsAdminBar.innerHTML = adminSession
@@ -338,7 +343,7 @@ async function deleteHomeNews(id) {
   await adminDeleteItem("Actualites", id);
 }
 
-// --- 2. AGENDA (PLAGE DE DATES DÉBUT / FIN + BANDEAU RÉTRACTABLE) ---
+// --- 2. AGENDA ---
 
 function filterAgenda(filter, btn) {
   currentAgendaFilter = filter;
@@ -370,7 +375,28 @@ function renderAgenda() {
   `).join("") : `<div class="card"><p>Aucun événement trouvé pour ce filtre.</p></div>`;
 }
 
-// --- 3. PRÉVENTION (AJOUT DIRECT PAR ADMINISTRATEUR) ---
+// --- 3. PRÉVENTION + BULLE DÉTAILLÉE + COPIER-COLLER IMAGES DRIVE ---
+
+function parseImageUrls(raw) {
+  return String(raw || "")
+    .split(/[\n;]+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+function parseAttachments(raw) {
+  return String(raw || "")
+    .split(/\n+/)
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(line => {
+      const parts = line.split("|");
+      if (parts.length >= 2) {
+        return { label: parts[0].trim(), url: parts.slice(1).join("|").trim() };
+      }
+      return { label: "Consulter la pièce jointe", url: line };
+    });
+}
 
 function selectPreventionTheme(theme, el) {
   currentPrevTheme = theme;
@@ -391,6 +417,9 @@ function selectPreventionLevel(level) {
 
 function togglePrevInlineForm() {
   showPrevInlineForm = !showPrevInlineForm;
+  if (showPrevInlineForm) {
+    pastedImagesRegistry.inline = [];
+  }
   renderPrevention();
 }
 
@@ -432,12 +461,17 @@ function renderPrevention() {
               <input type="text" name="Titre_Fiche" class="form-control" required placeholder="Ex : Dire non quand on n'est pas d'accord">
             </div>
             <div class="form-group">
-              <label>Contenu adapté (lecture accompagnée parent-enfant) *</label>
-              <textarea name="Contenu_Adulte_Enfant" class="form-control" rows="3" required></textarea>
+              <label>Contenu détaillé (affiché dans la bulle parent-enfant) *</label>
+              <textarea name="Contenu_Adulte_Enfant" class="form-control" rows="4" required></textarea>
             </div>
             <div class="form-group">
               <label>Livre ou ressource officielle (optionnel)</label>
               <input type="text" name="Ressource_Livre_Lien" class="form-control" placeholder="Ex : Livre conseillé ou numéro utile">
+            </div>
+            ${buildPasteImagesWidgetHtml("inline", "")}
+            <div class="form-group">
+              <label>Pièces jointes (1 par ligne, format : Titre | https://...)</label>
+              <textarea name="Pieces_Jointes" class="form-control" rows="2" placeholder="Ex : Affiche explicative PDF | https://drive.google.com/..."></textarea>
             </div>
             <div class="admin-actions">
               <button type="submit" class="btn-primary">Publier la fiche prévention</button>
@@ -453,16 +487,208 @@ function renderPrevention() {
 
   const container = document.getElementById("prevention-content");
   const fiches = (appData.prevention || []).filter(p => p.Theme === currentPrevTheme && p.Niveau === currentPrevLevel);
-  container.innerHTML = fiches.length ? fiches.map(f => `
-    <div class="card" style="border-left: 5px solid ${currentPrevLevel === 'Maternelle' ? 'var(--mat-color)' : 'var(--elem-color)'};">
-      <div class="card-header">
-        <span class="card-title">${escapeHtml(f.Titre_Fiche)}</span>
-        ${getEcoleBadge(f.Niveau)}
+  container.innerHTML = fiches.length ? fiches.map(f => {
+    const imgs = parseImageUrls(f.Images_Drive);
+    const atts = parseAttachments(f.Pieces_Jointes);
+    const previewText = String(f.Contenu_Adulte_Enfant || "");
+    const shortPreview = previewText.length > 180 ? previewText.slice(0, 177) + "..." : previewText;
+    const extrasBadge = [
+      imgs.length ? `🖼️ ${imgs.length} image${imgs.length > 1 ? "s" : ""}` : "",
+      atts.length ? `📎 ${atts.length} pièce${atts.length > 1 ? "s" : ""} jointe${atts.length > 1 ? "s" : ""}` : ""
+    ].filter(Boolean).join(" • ");
+
+    return `
+      <div class="card card-clickable" onclick="openPreventionBubble('${escapeAttr(f.ID)}')" style="border-left: 5px solid ${currentPrevLevel === 'Maternelle' ? 'var(--mat-color)' : 'var(--elem-color)'};">
+        <div class="card-header">
+          <span class="card-title">${escapeHtml(f.Titre_Fiche)}</span>
+          ${getEcoleBadge(f.Niveau)}
+        </div>
+        <p style="font-size:0.93rem; margin-bottom:10px;">${escapeHtml(shortPreview)}</p>
+        ${f.Ressource_Livre_Lien ? `<p style="font-size:0.84rem; background:var(--primary-light); padding:8px 12px; border-radius:8px; color:var(--primary-dark);">📚 <strong>Pour aller plus loin :</strong> ${escapeHtml(f.Ressource_Livre_Lien)}</p>` : ""}
+        <div class="prev-card-footer-hint">
+          <span>🔍 Cliquer pour ouvrir la bulle détaillée</span>
+          ${extrasBadge ? `<span>${escapeHtml(extrasBadge)}</span>` : ""}
+        </div>
       </div>
-      <p style="font-size:0.93rem; margin-bottom:10px;">${escapeHtml(f.Contenu_Adulte_Enfant)}</p>
-      ${f.Ressource_Livre_Lien ? `<p style="font-size:0.84rem; background:var(--primary-light); padding:8px 12px; border-radius:8px; color:var(--primary-dark);">📚 <strong>Pour aller plus loin :</strong> ${escapeHtml(f.Ressource_Livre_Lien)}</p>` : ""}
+    `;
+  }).join("") : `<div class="card"><p>Aucune fiche disponible pour ce niveau sur cette thématique.</p></div>`;
+}
+
+function openPreventionBubble(ficheId) {
+  const fiches = appData.prevention || [];
+  const f = fiches.find(item => String(item.ID).trim() === String(ficheId).trim());
+  if (!f) return;
+
+  const images = parseImageUrls(f.Images_Drive);
+  const attachments = parseAttachments(f.Pieces_Jointes);
+
+  const body = document.getElementById("prev-modal-body");
+  body.innerHTML = `
+    <div style="padding-right:42px; margin-bottom:10px; display:flex; flex-wrap:wrap; gap:6px; align-items:center;">
+      ${getEcoleBadge(f.Niveau)}
+      <span class="badge badge-info">${escapeHtml(f.Theme || "")}</span>
     </div>
-  `).join("") : `<div class="card"><p>Aucune fiche disponible pour ce niveau sur cette thématique.</p></div>`;
+    <h3 id="prev-modal-title" style="font-size:1.22rem; color:var(--primary-dark); margin-bottom:12px; line-height:1.3;">
+      ${escapeHtml(f.Titre_Fiche)}
+    </h3>
+    <div style="font-size:0.95rem; white-space:pre-line; line-height:1.65; color:var(--text); margin-bottom:14px;">
+      ${escapeHtml(f.Contenu_Adulte_Enfant)}
+    </div>
+    ${images.length ? `
+      <div class="prev-modal-images">
+        ${images.map(url => `<img src="${escapeAttr(url)}" alt="Illustration prévention" loading="lazy">`).join("")}
+      </div>
+    ` : ""}
+    ${f.Ressource_Livre_Lien ? `
+      <p style="font-size:0.88rem; background:var(--primary-light); padding:10px 13px; border-radius:10px; color:var(--primary-dark); margin-top:10px;">
+        📚 <strong>Pour aller plus loin :</strong> ${escapeHtml(f.Ressource_Livre_Lien)}
+      </p>
+    ` : ""}
+    ${attachments.length ? `
+      <div class="prev-attachments-list">
+        <strong style="font-size:0.88rem; color:var(--text);">📎 Pièces jointes & documents :</strong>
+        ${attachments.map(att => `
+          <a class="prev-attachment-link" href="${escapeAttr(att.url)}" target="_blank" rel="noopener">
+            📄 ${escapeHtml(att.label)}
+          </a>
+        `).join("")}
+      </div>
+    ` : ""}
+    ${f.Auteur_RPE ? `<p style="font-size:0.76rem; color:var(--text-muted); margin-top:14px;">Fiche proposée par ${escapeHtml(f.Auteur_RPE)}</p>` : ""}
+  `;
+
+  const backdrop = document.getElementById("prev-modal-backdrop");
+  backdrop.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closePreventionBubble() {
+  const backdrop = document.getElementById("prev-modal-backdrop");
+  if (backdrop) {
+    backdrop.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+}
+
+function handlePreventionBackdropClick(e) {
+  if (e.target && e.target.id === "prev-modal-backdrop") {
+    closePreventionBubble();
+  }
+}
+
+// Widget de copier-coller d'images vers Google Drive (réservé aux RPE)
+function buildPasteImagesWidgetHtml(scope, initialValue) {
+  pastedImagesRegistry[scope] = parseImageUrls(initialValue);
+  const thumbsHtml = pastedImagesRegistry[scope].map((url, idx) => `
+    <div class="paste-thumb-item">
+      <img src="${escapeAttr(url)}" alt="Image ${idx + 1}">
+      <button type="button" class="paste-thumb-remove" onclick="removePastedImage('${scope}', ${idx})" title="Retirer">×</button>
+    </div>
+  `).join("");
+
+  return `
+    <div class="form-group">
+      <label>Images de la bulle (copier-coller direct par les RPE → Google Drive)</label>
+      <div class="paste-dropzone" tabindex="0" onpaste="handlePreventionImagePaste(event, '${scope}')">
+        📋 Cliquez ici puis faites <strong>Ctrl+V</strong> (ou <strong>Cmd+V</strong>) pour coller une image
+      </div>
+      <p id="paste-status-${scope}" style="font-size:0.8rem; color:var(--primary-dark); margin-top:6px; font-weight:600;"></p>
+      <div id="paste-thumbs-${scope}" class="paste-thumbs">${thumbsHtml}</div>
+      <textarea id="prev-images-field-${scope}" name="Images_Drive" class="form-control" rows="2" style="margin-top:8px; font-size:0.82rem;" placeholder="Liens des images stockées dans Google Drive (rempli automatiquement au collage)" oninput="syncManualImageUrls('${scope}')">${escapeHtml(initialValue || "")}</textarea>
+    </div>
+  `;
+}
+
+function syncManualImageUrls(scope) {
+  const field = document.getElementById(`prev-images-field-${scope}`);
+  if (!field) return;
+  pastedImagesRegistry[scope] = parseImageUrls(field.value);
+  refreshPastedThumbs(scope, false);
+}
+
+function refreshPastedThumbs(scope, updateTextarea = true) {
+  const urls = pastedImagesRegistry[scope] || [];
+  if (updateTextarea) {
+    const field = document.getElementById(`prev-images-field-${scope}`);
+    if (field) field.value = urls.join("\n");
+  }
+  const thumbs = document.getElementById(`paste-thumbs-${scope}`);
+  if (!thumbs) return;
+  thumbs.innerHTML = urls.map((url, idx) => `
+    <div class="paste-thumb-item">
+      <img src="${escapeAttr(url)}" alt="Image ${idx + 1}">
+      <button type="button" class="paste-thumb-remove" onclick="removePastedImage('${scope}', ${idx})" title="Retirer">×</button>
+    </div>
+  `).join("");
+}
+
+function removePastedImage(scope, index) {
+  if (!pastedImagesRegistry[scope]) return;
+  pastedImagesRegistry[scope].splice(index, 1);
+  refreshPastedThumbs(scope, true);
+}
+
+async function handlePreventionImagePaste(e, scope) {
+  if (!adminSession) return;
+  const items = (e.clipboardData && e.clipboardData.items) || [];
+  let imageFound = false;
+
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (item.type && item.type.startsWith("image/")) {
+      e.preventDefault();
+      imageFound = true;
+      const file = item.getAsFile();
+      if (!file) continue;
+
+      const statusEl = document.getElementById(`paste-status-${scope}`);
+      if (statusEl) statusEl.textContent = "⏳ Envoi de l'image vers le dossier Google Drive de l'application...";
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        const dataUrl = String(reader.result);
+        const base64Data = dataUrl.split(",")[1];
+
+        if (!API_URL) {
+          pastedImagesRegistry[scope].push(dataUrl);
+          refreshPastedThumbs(scope, true);
+          if (statusEl) statusEl.textContent = "✅ Image collée (aperçu local démo — connectez API_URL pour le stockage Drive).";
+          return;
+        }
+
+        try {
+          const ext = (item.type.split("/")[1] || "png").replace(/[^a-z0-9]/gi, "");
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({
+              action: "uploadPreventionImage",
+              identifiant: adminSession.identifiant,
+              motDePasse: adminSession.motDePasse,
+              fileName: `prevention_${Date.now()}.${ext}`,
+              mimeType: item.type,
+              base64Data
+            })
+          });
+          const json = await res.json();
+          if (json.status === "success" && json.imageUrl) {
+            pastedImagesRegistry[scope].push(json.imageUrl);
+            refreshPastedThumbs(scope, true);
+            if (statusEl) statusEl.textContent = "✅ Image enregistrée dans le dossier Google Drive (« " + (json.folderName || "AIPE_Prevention_Images") + " »).";
+          } else {
+            if (statusEl) statusEl.textContent = "❌ " + (json.message || "Échec de l'envoi vers Google Drive.");
+          }
+        } catch (err) {
+          if (statusEl) statusEl.textContent = "❌ Erreur réseau lors de l'envoi vers Google Drive.";
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  }
+
+  if (!imageFound) {
+    const statusEl = document.getElementById(`paste-status-${scope}`);
+    if (statusEl) statusEl.textContent = "ℹ️ Aucune image détectée dans le presse-papiers (copiez une image ou capture d'écran puis collez ici).";
+  }
 }
 
 async function submitPreventionInline(e) {
@@ -592,7 +818,7 @@ async function submitPublicQuestion(e) {
   }
 }
 
-// --- 5. ADMINISTRATION RPE (MODIFICATION FIABILISÉE) ---
+// --- 5. ADMINISTRATION RPE ---
 
 async function loginAdmin(e) {
   e.preventDefault();
@@ -611,7 +837,7 @@ async function loginAdmin(e) {
         faq: JSON.parse(JSON.stringify(appData.faq)),
         ecoles: JSON.parse(JSON.stringify(appData.ecoles)),
         rpe: JSON.parse(JSON.stringify(appData.rpe)),
-        questions: [{ ID: 1, Date: "2026-11-28", Pseudo_Optionnel: "Parent Taffarette", Ecole: "Les deux", Question: "Comment adhérer à l'AIPE cette année ?", Statut_Moderation: "En attente", Reponse_RPE: "", Repondu_Par: "" }],
+        questions: [{ ID: "QUE-001", Date: "2026-11-28", Pseudo_Optionnel: "Parent Taffarette", Ecole: "Les deux", Question: "Comment adhérer à l'AIPE cette année ?", Statut_Moderation: "En attente", Reponse_RPE: "", Repondu_Par: "" }],
         stats: [{ Cle: "Visites_Totales", Valeur: 42 }, { Cle: "Questions_Recues", Valeur: 3 }, { Cle: "Consultations_Prevention", Valeur: 19 }]
       };
       showAdminDashboard();
@@ -777,8 +1003,10 @@ function renderAdminTab(tab) {
         { name: "Theme", label: "Thématique", type: "select", options: ["Mon corps m'appartient", "Mes émotions", "Le respect des autres", "Je peux demander de l'aide"] },
         { name: "Niveau", label: "Niveau", type: "select", options: ["Maternelle", "Elementaire"] },
         { name: "Titre_Fiche", label: "Titre de la fiche", type: "text", required: true },
-        { name: "Contenu_Adulte_Enfant", label: "Contenu adapté (lecture parent-enfant)", type: "textarea", required: true },
-        { name: "Ressource_Livre_Lien", label: "Livre ou ressource officielle", type: "text" }
+        { name: "Contenu_Adulte_Enfant", label: "Contenu détaillé (bulle parent-enfant)", type: "textarea", required: true },
+        { name: "Ressource_Livre_Lien", label: "Livre ou ressource officielle", type: "text" },
+        { name: "Images_Drive", label: "Images Google Drive", type: "paste_images" },
+        { name: "Pieces_Jointes", label: "Pièces jointes (1 par ligne : Titre | URL)", type: "textarea" }
       ]
     },
     FAQ: {
@@ -833,6 +1061,9 @@ function renderAdminTab(tab) {
     let val = isEditing ? (currentVals[f.name] ?? "") : (f.defaultVal ?? "");
     if (f.type === "date" && val) {
       val = String(val).slice(0, 10);
+    }
+    if (f.type === "paste_images") {
+      return buildPasteImagesWidgetHtml("admin", val);
     }
     if (f.type === "textarea") {
       return `<div class="form-group"><label>${f.label}</label><textarea name="${f.name}" class="form-control" rows="3" ${f.required ? "required" : ""}>${escapeHtml(val)}</textarea></div>`;
@@ -894,7 +1125,7 @@ function syncLocalDemoAfterChange(table, actionType, id, item) {
   if (!key || !adminDashboardData[key]) return;
 
   if (actionType === "add") {
-    const maxId = adminDashboardData[key].reduce((m, x) => Math.max(m, Number(x.ID) || 0), 0);
+    const maxId = adminDashboardData[key].reduce((m, x) => Math.max(m, Number(String(x.ID).replace(/[^0-9]/g, "")) || 0), 0);
     const newObj = { ID: maxId + 1, ...item, Statut: "Actif", Date_Pub: new Date().toISOString().slice(0, 10), Auteur_RPE: adminSession.nomAffiche };
     adminDashboardData[key].push(newObj);
   } else if (actionType === "edit") {
